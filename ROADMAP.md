@@ -720,14 +720,17 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 24 — Performance & resource optimization
 **Goal:** Meet the success metrics from Phase 0.
-- [ ] Profile CPU, GPU, and RAM over a 4-hour session.
-- [ ] Adaptive fps: drop to 2 fps when posture has been stable, and rise when it changes.
-- [ ] Pause inference when you're away, the PC is locked, or the screen is asleep (listen for session lock events in Rust).
-- [ ] A battery saver mode on laptops when unplugged.
-- [ ] Look for memory leaks in a 24-hour soak test.
-- [ ] Check startup time is under 2 seconds to the tray.
+- [ ] Profile CPU, GPU, and RAM over a 4-hour session. → **not run (tests skipped)**; needs a real study session with Task Manager / `spikes/` scripts
+- [x] Adaptive fps: drop to 2 fps when posture has been stable, and rise when it changes. → `posture-core/stability.ts`: same judged state, frames agreeing with it and score within ±6 for 45 s → 2 fps ("stable" mode); any disagreeing frame, state change or score swing → full rate at once
+- [x] Pause inference when you're away, the PC is locked, or the screen is asleep (listen for session lock events in Rust). → away was already 2 fps (Phase 10); `src-tauri/src/power.rs` listens for session lock and console display on/off on a message-only window and the camera is released ("Paused — PC locked" / "Paused — screen off") until Windows is back
+- [x] A battery saver mode on laptops when unplugged. → battery saver from Phase 18, plus "Graphics for analysis" in Settings › Camera: **Auto** (default) puts WebView2 on the integrated GPU when the app starts on battery (`--force_low_power_gpu`), or always integrated, or Windows' choice; applies at next start
+- [ ] Look for memory leaks in a 24-hour soak test. → **not run (tests skipped)**
+- [x] Check startup time is under 2 seconds to the tray. → measured on every launch (`src-tauri/src/startup.rs`) and shown in Settings › About; **not yet checked against the target**
+- Memory work (spike decision): WebView2 asked for its low memory target while hidden in the tray; page content unmounts after a minute in the tray (monitoring keeps running); History, Achievements, Stretches, Onboarding and Debug load on first visit (main bundle 223 → 86 kB)
 
 **Done when:** background CPU is under 5%, RAM is under 250 MB, and there are no leaks over 24 hours.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy, build and `tauri build --debug` pass. **Not verified (tests skipped):** none of the targets above has been measured. Risks to check first: the WebView2 low memory target must not slow the hidden pose loop (remove `set_low_memory` in `window.rs` if it does), lock/screen-off events on a real lock, and posture tracking still feeling responsive at 2 fps.
 
 #### Phase 25 — Logging, error handling & crash reporting
 **Goal:** Know when things break in the field.
@@ -939,7 +942,7 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 |---|---|---|
 | ~~WebView2 throttles inference while the app is hidden in the tray~~ | — | **Retired by Phase 2 Spike C**: no throttling seen over 7 min hidden |
 | Memory over budget (290–330 MB vs 250 MB) | Heavier than promised; matters on 8 GB laptops | Phase 2 found it; trim in Phase 24 or revise target S5 (see docs/spikes.md) |
-| WebView2 uses the discrete NVIDIA GPU by default | Battery drain on hybrid laptops | `--force_low_power_gpu` works (+130 MB RAM); decide in Phase 24 with battery measurements |
+| WebView2 uses the discrete NVIDIA GPU by default | Battery drain on hybrid laptops | Phase 24: "Auto" uses the integrated GPU (`--force_low_power_gpu`, +130 MB RAM) when started on battery; user can override. Battery drain still to be measured |
 | False positives annoy users | Users uninstall | Calibration, hysteresis, minimum durations, sensitivity presets, accuracy harness (Phase 11) |
 | Poor lighting / low-end webcams | Bad accuracy | Framing check, lighting tips, visibility gating, lite model |
 | High CPU/battery use | Users uninstall | Low fps, adaptive fps, pause when away or locked, GPU delegate (Phase 24) |

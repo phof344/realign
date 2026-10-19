@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { NavLink, Outlet, useNavigate } from "react-router";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import AchievementToast from "@/components/AchievementToast";
 import TipsTour from "@/components/TipsTour";
 import { useProgress } from "@/achievements/progress";
@@ -96,6 +96,10 @@ function RecalibrateBanner() {
 export default function AppLayout() {
   const navigate = useNavigate();
   const breakRequestedAt = useAppStore((s) => s.breakRequestedAt);
+  const trayIdle = useAppStore((s) => s.trayIdle);
+  const { pathname } = useLocation();
+  // Keep a half-done calibration on screen; anything else can unmount while in the tray.
+  const unmountPage = trayIdle && !pathname.startsWith("/calibrations");
   const { unlocked, seen } = useProgress();
   const newBadges = [...unlocked.keys()].filter((c) => !seen.has(c)).length;
 
@@ -133,7 +137,7 @@ export default function AppLayout() {
         <div className="px-6 pt-4 empty:hidden">
           <RecalibrateBanner />
         </div>
-        <Outlet />
+        {unmountPage ? null : <Outlet />}
         <TipsTour />
         <AchievementToast />
       </div>

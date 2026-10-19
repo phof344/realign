@@ -1,8 +1,9 @@
 /**
  * Frame-rate presets. Background runs while the window is hidden in the tray (docs/spikes.md,
- * Spike D); away runs while nobody is at the desk, just fast enough to notice them coming back.
+ * Spike D); stable runs once posture has held steady for a while (Phase 24); away runs while
+ * nobody is at the desk, just fast enough to notice them coming back.
  */
-export const FPS_MODES = { foreground: 15, background: 5, away: 2 } as const;
+export const FPS_MODES = { foreground: 15, background: 5, stable: 2, away: 2 } as const;
 export type FpsMode = keyof typeof FPS_MODES;
 
 export interface FrameTickerOptions {

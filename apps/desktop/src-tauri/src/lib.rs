@@ -1,14 +1,22 @@
 mod db;
+mod gpu;
 mod hotkey;
 mod overlay;
 mod permissions;
+mod power;
 mod reminder;
 mod share;
+mod startup;
 mod tray;
 mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    startup::mark_start();
+    let context = tauri::generate_context!();
+    // Before any window: every webview must be created with the same browser arguments.
+    let gpu = gpu::GpuChoice::decide(&context.config().identifier);
+
     tauri::Builder::default()
         // Must be first: a second launch just focuses the running app.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -26,6 +34,7 @@ pub fn run() {
                 .add_migrations(db::DB_URL, db::migrations())
                 .build(),
         )
+        .manage(gpu)
         .on_permission_request(permissions::on_permission_request)
         .on_window_event(window::on_window_event)
         .setup(|app| {
@@ -33,10 +42,13 @@ pub fn run() {
             if let Err(e) = db::backup_before_migrations(app.handle()) {
                 eprintln!("database backup failed: {e}");
             }
+            window::create_main(app.handle())?;
             tray::setup(app.handle())?;
+            startup::mark_tray();
             overlay::setup(app.handle())?;
             reminder::setup(app.handle())?;
             hotkey::setup(app.handle());
+            power::setup(app.handle());
             // Launched at login: start quietly in the tray.
             if std::env::args().any(|a| a == window::AUTOSTART_ARG) {
                 window::hide_main(app.handle());
@@ -51,8 +63,13 @@ pub fn run() {
             reminder::hide_reminder,
             reminder::open_main,
             share::save_image,
+            gpu::gpu_info,
+            startup::mark_ui_ready,
+            startup::startup_times,
+            gpu::set_gpu_preference,
+            power::system_state,
             window::is_window_visible
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }

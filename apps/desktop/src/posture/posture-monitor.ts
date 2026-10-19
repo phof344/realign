@@ -5,6 +5,7 @@ import {
   MetricsWindow,
   PostureClassifier,
   PresenceTracker,
+  StabilityTracker,
   type ClassifierEvent,
   type PresenceEvent,
   type PresenceSnapshot,
@@ -35,12 +36,18 @@ export const DEFAULT_POSTURE_SETTINGS: PostureSettings = {
 };
 
 /** Why monitoring is on hold, in the user's terms. */
-export type PauseReason = "camera-off" | "camera-in-use" | "camera-problem";
+export type PauseReason =
+  "camera-off" | "camera-in-use" | "camera-problem" | "pc-locked" | "screen-off";
+
+/** Holds that come from Windows rather than the camera (Phase 24). */
+export type SystemHold = Extract<PauseReason, "pc-locked" | "screen-off">;
 
 export const PAUSE_MESSAGES: Record<PauseReason, string> = {
   "camera-off": "Paused — camera off",
   "camera-in-use": "Paused — camera in use",
   "camera-problem": "Paused — camera problem",
+  "pc-locked": "Paused — PC locked",
+  "screen-off": "Paused — screen off",
 };
 
 export interface MonitorState {
@@ -66,11 +73,14 @@ class PostureMonitor {
   private readonly eventListeners = new Set<(e: ClassifierEvent) => void>();
   private readonly window = new MetricsWindow(3000);
   private readonly presence = new PresenceTracker();
+  private readonly stability = new StabilityTracker();
   private readonly presenceListeners = new Set<(e: PresenceEvent) => void>();
   private readonly frameListeners = new Set<(s: MonitorState) => void>();
   private classifier: PostureClassifier | null = null;
   private started = false;
   private dirty = false;
+  private systemHold: SystemHold | null = null;
+  private resync: (() => void) | null = null;
 
   constructor() {
     this.state = {
@@ -136,6 +146,10 @@ class PostureMonitor {
       const windowed = this.window.push(frame.timestamp, metrics);
       const presence = this.presence.push(frame.timestamp, metrics.present);
       const snapshot = this.classifier?.push(frame.timestamp, windowed) ?? null;
+      // Steady posture → analyse at 2 fps; any change → back to full rate (Phase 24).
+      pose.setStable(
+        snapshot !== null && !presence.away && this.stability.push(frame.timestamp, snapshot),
+      );
       this.state = { ...this.state, presence, snapshot };
       for (const l of this.frameListeners) l(this.state);
       this.dirty = true;
@@ -147,19 +161,22 @@ class PostureMonitor {
     const syncCamera = (s: ReturnType<typeof camera.getState>) => {
       const t = performance.now();
       const reason: PauseReason | null =
-        s.status === "live" || s.status === "starting"
+        this.systemHold ??
+        (s.status === "live" || s.status === "starting"
           ? null
           : s.status === "error"
             ? s.error?.kind === "in-use"
               ? "camera-in-use"
               : "camera-problem"
-            : "camera-off";
+            : "camera-off");
       if (reason === this.state.pauseReason) return;
       if (reason) {
         this.classifier?.pause(t);
         this.presence.suspend();
         this.window.reset();
+        this.stability.reset();
         pose.setAway(false);
+        pose.setStable(false);
       } else {
         this.classifier?.resume(t);
         this.presence.resume();
@@ -170,9 +187,20 @@ class PostureMonitor {
     };
     camera.subscribe(syncCamera);
     syncCamera(camera.getState());
+    this.resync = () => syncCamera(camera.getState());
 
     // Frames arrive at up to 15/s; React only needs a few updates a second.
     setInterval(() => this.flush(), 250);
+  }
+
+  /**
+   * PC locked or screen off: show that as the pause reason (the app controller pauses the
+   * camera itself). Null when Windows is back to normal.
+   */
+  setSystemHold(hold: SystemHold | null): void {
+    if (hold === this.systemHold) return;
+    this.systemHold = hold;
+    this.resync?.();
   }
 
   /** Load saved settings (at startup, before the UI renders). */

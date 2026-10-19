@@ -22,6 +22,7 @@ static GLOW_GENERATION: AtomicU64 = AtomicU64::new(0);
 /// Create the overlay once, hidden. Showing it later is instant.
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let w = WebviewWindowBuilder::new(app, OVERLAY, WebviewUrl::App("overlay.html".into()))
+        .additional_browser_args(&crate::gpu::browser_args(app))
         .title("Re:Align glow")
         .transparent(true)
         .decorations(false)

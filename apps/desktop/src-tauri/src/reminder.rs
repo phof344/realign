@@ -17,6 +17,7 @@ const MARGIN: f64 = 16.0;
 /// Create the card once, hidden (outside a command: creating windows in sync commands deadlocks).
 pub fn setup<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, REMINDER, WebviewUrl::App("reminder.html".into()))
+        .additional_browser_args(&crate::gpu::browser_args(app))
         .title("Re:Align reminder")
         .inner_size(WIDTH, HEIGHT)
         .transparent(true)

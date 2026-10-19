@@ -65,6 +65,9 @@ const OFF: PoseState = {
  * Runs while the camera is live; at most one frame is in flight, so a slow
  * model drops frames instead of building a queue.
  */
+/** The rate the app asks for; "stable" and "away" are temporary overrides on top of it. */
+export type UserMode = Exclude<FpsMode, "away" | "stable">;
+
 export class PoseEngine {
   private state: PoseState = OFF;
   private readonly stateListeners = new Set<(s: PoseState) => void>();
@@ -80,12 +83,13 @@ export class PoseEngine {
   private recentResults: number[] = [];
   private recentInference: number[] = [];
   private lastPerson = false;
-  private preferredMode: Exclude<FpsMode, "away">;
+  private preferredMode: UserMode;
   private away = false;
+  private stable = false;
 
   constructor(private readonly opts: PoseEngineOptions) {
     this.now = opts.now ?? (() => performance.now());
-    this.preferredMode = opts.mode === "away" || !opts.mode ? "foreground" : opts.mode;
+    this.preferredMode = opts.mode === "background" ? "background" : "foreground";
     this.ticker = new FrameTicker({
       onFrame: (t) => this.grabFrame(t),
       mode: opts.mode,
@@ -139,13 +143,13 @@ export class PoseEngine {
   }
 
   /** Foreground / background rate. While away, the change applies once the person is back. */
-  setMode(mode: Exclude<FpsMode, "away">): void {
+  setMode(mode: UserMode): void {
     this.preferredMode = mode;
-    if (!this.away) this.ticker.setMode(mode);
+    this.applyMode();
   }
 
   /** The chosen foreground/background mode (not the temporary away mode). */
-  get mode(): Exclude<FpsMode, "away"> {
+  get mode(): UserMode {
     return this.preferredMode;
   }
 
@@ -153,10 +157,26 @@ export class PoseEngine {
   setAway(away: boolean): void {
     if (away === this.away) return;
     this.away = away;
-    this.ticker.setMode(away ? "away" : this.preferredMode);
+    this.applyMode();
+  }
+
+  /** Posture has held steady: look less often until something changes (Phase 24). */
+  setStable(stable: boolean): void {
+    if (stable === this.stable) return;
+    this.stable = stable;
+    this.applyMode();
+  }
+
+  /** The rate in use right now, including temporary overrides. */
+  get effectiveMode(): FpsMode {
+    return this.ticker.mode;
   }
 
   // ---- internals ----
+
+  private applyMode(): void {
+    this.ticker.setMode(this.away ? "away" : this.stable ? "stable" : this.preferredMode);
+  }
 
   private handle(msg: FromWorker): void {
     switch (msg.type) {

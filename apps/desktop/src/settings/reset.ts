@@ -4,6 +4,7 @@ import {
   DEFAULT_STREAK_GOAL,
 } from "@realign/posture-core";
 import { setStreakGoal } from "@/achievements/progress";
+import { setGpuPreference } from "@/perf/gpu";
 import { nudgeManager } from "@/nudges/nudge-manager";
 import { DEFAULT_POSTURE_SETTINGS, postureMonitor } from "@/posture/posture-monitor";
 import { reminderManager } from "@/reminders/reminder-manager";
@@ -23,4 +24,7 @@ export function resetAllSettings(): void {
   app.setPrivacy(DEFAULT_PRIVACY);
   app.setTheme("system");
   setStreakGoal(DEFAULT_STREAK_GOAL.goodPct);
+  setGpuPreference("auto").catch((e: unknown) =>
+    console.error("Resetting the GPU setting failed", e),
+  );
 }

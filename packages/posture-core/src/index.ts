@@ -109,3 +109,9 @@ export {
   type StreakInfo,
   type WeeklySummary,
 } from "./achievements";
+export {
+  DEFAULT_STABILITY,
+  StabilityTracker,
+  type StabilityInput,
+  type StabilityOptions,
+} from "./stability";

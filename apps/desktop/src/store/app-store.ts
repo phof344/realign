@@ -73,6 +73,8 @@ export function tomorrowMorning(now = new Date()): number {
 export interface AppState {
   /** Main window showing (false when hidden in the tray). */
   windowVisible: boolean;
+  /** Hidden in the tray for a while: the page content is unmounted to save memory. */
+  trayIdle: boolean;
   /** Manual pause from the tray: monitoring is off until this time (epoch ms). */
   pausedUntil: number | null;
   theme: Theme;
@@ -92,6 +94,7 @@ export interface AppState {
   breakRequestedAt: number | null;
 
   setWindowVisible(visible: boolean): void;
+  setTrayIdle(idle: boolean): void;
   pauseFor(ms: number): void;
   pauseUntilTomorrow(): void;
   resume(): void;
@@ -114,6 +117,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       windowVisible: true,
+      trayIdle: false,
       pausedUntil: null,
       theme: "system",
       water: { date: today(), ml: 0 },
@@ -127,6 +131,7 @@ export const useAppStore = create<AppState>()(
       breakRequestedAt: null,
 
       setWindowVisible: (windowVisible) => set({ windowVisible }),
+      setTrayIdle: (trayIdle) => set({ trayIdle }),
       pauseFor: (ms) => set({ pausedUntil: Date.now() + ms }),
       pauseUntilTomorrow: () => set({ pausedUntil: tomorrowMorning() }),
       resume: () => set({ pausedUntil: null }),

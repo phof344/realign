@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { getVersion } from "@tauri-apps/api/app";
+import { invoke } from "@tauri-apps/api/core";
 import { appConfigDir, join } from "@tauri-apps/api/path";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -20,6 +21,13 @@ import { usePose } from "@/pose/use-pose";
 import { usePostureMonitor } from "@/posture/posture-monitor";
 import { useReminderSettings } from "@/reminders/reminder-manager";
 import { GOAL_OPTIONS, setStreakGoal, useProgress } from "@/achievements/progress";
+import {
+  getGpuInfo,
+  GPU_LABELS,
+  setGpuPreference,
+  type GpuInfo,
+  type GpuPreference,
+} from "@/perf/gpu";
 import { resetAllSettings } from "@/settings/reset";
 import { useAppStore, type Theme } from "@/store/app-store";
 import { cn } from "@/lib/utils";
@@ -212,6 +220,51 @@ function NudgeSettingsCard() {
   );
 }
 
+/** GPU for analysis: battery vs memory trade-off (docs/spikes.md, Spike D). */
+function GpuRow() {
+  const [info, setInfo] = useState<GpuInfo | null>(null);
+  const [chosen, setChosen] = useState<GpuPreference | null>(null);
+  useEffect(() => {
+    getGpuInfo().then(
+      (i) => {
+        setInfo(i);
+        setChosen(i.preference);
+      },
+      (e: unknown) => console.error("Reading the GPU setting failed", e),
+    );
+  }, []);
+  if (!info || !chosen) return null;
+
+  const change = (p: GpuPreference) => {
+    setChosen(p);
+    setGpuPreference(p).catch((e: unknown) => console.error("Saving the GPU setting failed", e));
+  };
+  const now = info.lowPowerInUse ? "integrated GPU" : "Windows' choice of GPU";
+  return (
+    <Row
+      title="Graphics for analysis"
+      hint={
+        chosen === info.preference
+          ? `Using the ${now}. Integrated saves battery on laptops with two GPUs but uses more memory.`
+          : "Takes effect the next time Re:Align starts."
+      }
+    >
+      <select
+        id="settings-gpu"
+        className="h-8 rounded-md border bg-card px-2 text-sm"
+        value={chosen}
+        onChange={(e) => change(e.target.value as GpuPreference)}
+      >
+        {(Object.keys(GPU_LABELS) as GpuPreference[]).map((p) => (
+          <option key={p} value={p}>
+            {GPU_LABELS[p]}
+          </option>
+        ))}
+      </select>
+    </Row>
+  );
+}
+
 function CameraSection() {
   const { camera, state } = useCamera();
   const { state: pose } = usePose();
@@ -252,9 +305,11 @@ function CameraSection() {
           onChange={(on) => setCamera({ batterySaver: on })}
         />
       </Row>
+      <GpuRow />
       <p className="pt-2 text-xs text-muted-foreground tabular-nums">
         Analysing {pose.fps} frames a second right now: 15 with the window open, 5 in the tray or on
-        battery saver, 2 while you're away.
+        battery saver, 2 while your posture is steady or you're away. Paused while the PC is locked
+        or the screen is off.
       </p>
     </Section>
   );
@@ -487,6 +542,7 @@ function AboutSection() {
       <Row title={`Re:Align ${version ?? ""}`} hint="Wellness guidance, not a medical device.">
         <span />
       </Row>
+      <StartupRow />
       <Row title="Your data" hint={dbPath ?? "…"}>
         <Button
           size="sm"
@@ -500,6 +556,23 @@ function AboutSection() {
         </Button>
       </Row>
     </Section>
+  );
+}
+
+function StartupRow() {
+  const [t, setT] = useState<{ trayMs: number | null; uiMs: number | null } | null>(null);
+  useEffect(() => {
+    invoke<{ trayMs: number | null; uiMs: number | null }>("startup_times").then(setT, () => {});
+  }, []);
+  if (!t?.trayMs) return null;
+  const s = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
+  return (
+    <Row
+      title="Last start"
+      hint={`Tray ready in ${s(t.trayMs)}${t.uiMs ? `, window ready in ${s(t.uiMs)}` : ""}.`}
+    >
+      <span />
+    </Row>
   );
 }
 

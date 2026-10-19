@@ -1,11 +1,64 @@
 //! Main window behaviour: close hides to the tray, and the UI is told whether it's visible
 //! (WebView2 keeps `document.visibilityState` at "visible" even when hidden — docs/spikes.md).
 
-use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindow, WindowEvent};
+use tauri::{
+    AppHandle, Emitter, Manager, Runtime, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 
 pub const MAIN: &str = "main";
 /// Passed by the autostart entry so a login launch starts quietly in the tray.
 pub const AUTOSTART_ARG: &str = "--autostart";
+
+/// Create the main window from `tauri.conf.json` (it has `"create": false`) so it gets the same
+/// browser arguments as the other windows.
+pub fn create_main(app: &AppHandle) -> tauri::Result<()> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == MAIN)
+        .cloned()
+        .ok_or_else(|| tauri::Error::WindowNotFound)?;
+    WebviewWindowBuilder::from_config(app, &config)?
+        .additional_browser_args(&crate::gpu::browser_args(app))
+        .build()?;
+    Ok(())
+}
+
+/// While hidden in the tray, ask WebView2 to keep its memory low (Phase 24: RAM budget);
+/// back to normal when shown. Analysis keeps running either way.
+fn set_low_memory<R: Runtime>(w: &WebviewWindow<R>, low: bool) {
+    #[cfg(windows)]
+    {
+        let _ = w.with_webview(move |wv| {
+            use webview2_com::Microsoft::Web::WebView2::Win32::{
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, ICoreWebView2_19,
+            };
+            use windows::core::Interface;
+            let level = if low {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+            } else {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+            };
+            // SAFETY: called on the webview's thread by `with_webview`; older runtimes
+            // without ICoreWebView2_19 just skip this.
+            unsafe {
+                if let Some(core19) = wv
+                    .controller()
+                    .CoreWebView2()
+                    .ok()
+                    .and_then(|core| core.cast::<ICoreWebView2_19>().ok())
+                {
+                    let _ = core19.SetMemoryUsageTargetLevel(level);
+                }
+            }
+        });
+    }
+    #[cfg(not(windows))]
+    let _ = (w, low);
+}
 
 fn main_window<R: Runtime>(app: &AppHandle<R>) -> Option<WebviewWindow<R>> {
     app.get_webview_window(MAIN)
@@ -16,6 +69,7 @@ pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        set_low_memory(&w, false);
         let _ = app.emit("window-visibility", true);
     }
 }
@@ -23,6 +77,7 @@ pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
 pub fn hide_main<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = main_window(app) {
         let _ = w.hide();
+        set_low_memory(&w, true);
         let _ = app.emit("window-visibility", false);
     }
 }

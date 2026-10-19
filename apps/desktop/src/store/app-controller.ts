@@ -9,7 +9,12 @@ import { reminderManager } from "@/reminders/reminder-manager";
 import { calibrationStore } from "@/posture/calibration-store";
 import { startMinuteWriter } from "@/posture/minute-writer";
 import { startSessionWriter } from "@/posture/session-writer";
-import { PAUSE_MESSAGES, postureMonitor, type MonitorState } from "@/posture/posture-monitor";
+import {
+  PAUSE_MESSAGES,
+  postureMonitor,
+  type MonitorState,
+  type SystemHold,
+} from "@/posture/posture-monitor";
 import { useAppStore, type AppState, type Theme } from "./app-store";
 
 export type TrayState = "good" | "drifting" | "poor" | "paused";
@@ -48,6 +53,7 @@ function applyTheme(theme: Theme): void {
 }
 
 let started = false;
+const TRAY_IDLE_MS = 60_000;
 
 /**
  * Connects the shell to the engines: starts monitoring on launch, honours manual pauses,
@@ -69,13 +75,29 @@ export function startAppController(): void {
   reminderManager.start();
   startProgress();
 
+  // ---- PC locked / screen off (Rust watches Windows; Phase 24) ----
+  let systemHold: SystemHold | null = null;
+  const syncSystem = (s: { locked: boolean; displayOff: boolean }) => {
+    const hold: SystemHold | null = s.locked ? "pc-locked" : s.displayOff ? "screen-off" : null;
+    if (hold === systemHold) return;
+    systemHold = hold;
+    postureMonitor.setSystemHold(hold);
+    syncPause();
+  };
+
   // ---- manual pause ----
   let resumeTimer: ReturnType<typeof setTimeout> | null = null;
   const syncPause = () => {
     const { pausedUntil } = store.getState();
     if (resumeTimer) clearTimeout(resumeTimer);
     resumeTimer = null;
-    if (pausedUntil && pausedUntil > Date.now()) {
+    if (systemHold) {
+      // Nobody can be at the PC: release the camera and stop the model until Windows is back.
+      camera.pause();
+      if (pausedUntil && pausedUntil > Date.now()) {
+        resumeTimer = setTimeout(() => store.getState().resume(), pausedUntil - Date.now());
+      }
+    } else if (pausedUntil && pausedUntil > Date.now()) {
       camera.pause();
       resumeTimer = setTimeout(() => store.getState().resume(), pausedUntil - Date.now());
     } else {
@@ -92,9 +114,16 @@ export function startAppController(): void {
     const saving = camera.batterySaver && onBattery;
     pose.setMode(windowVisible && !saving ? "foreground" : "background");
   };
+  // After a minute in the tray the page content unmounts (Phase 24: memory); it comes back
+  // the moment the window is shown. Monitoring doesn't depend on any page.
+  let idleTimer: ReturnType<typeof setTimeout> | null = null;
   const syncVisibility = (visible: boolean) => {
     store.getState().setWindowVisible(visible);
     syncMode();
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = null;
+    if (visible) store.getState().setTrayIdle(false);
+    else idleTimer = setTimeout(() => store.getState().setTrayIdle(true), TRAY_IDLE_MS);
   };
   void invoke<boolean>("is_window_visible").then(syncVisibility, () => {});
   void listen<boolean>("window-visibility", (e) => syncVisibility(e.payload));
@@ -161,6 +190,11 @@ export function startAppController(): void {
   calibrationStore.subscribe(() => {
     if (!store.getState().pausedUntil && calibrationStore.active) syncPause();
   });
+
+  void invoke<{ locked: boolean; displayOff: boolean }>("system_state").then(syncSystem, () => {});
+  void listen<{ locked: boolean; displayOff: boolean }>("system-state", (e) =>
+    syncSystem(e.payload),
+  );
 
   applyTheme(store.getState().theme);
   syncPause();

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CameraStatus } from "@/camera/camera-service";
-import { FPS_MODES, type FpsMode } from "@/camera/frame-ticker";
+import { FPS_MODES } from "@/camera/frame-ticker";
+import type { UserMode } from "@/pose/pose-engine";
 import { useCamera } from "@/camera/use-camera";
 import { usePose } from "@/pose/use-pose";
 import { cn } from "@/lib/utils";
@@ -33,8 +34,8 @@ export default function CameraDebug() {
   }, [camera]);
 
   const status = STATUS[state.status];
-  const [mode, setModeState] = useState<Exclude<FpsMode, "away">>(pose.mode);
-  const setMode = (m: Exclude<FpsMode, "away">) => {
+  const [mode, setModeState] = useState<UserMode>(pose.mode);
+  const setMode = (m: UserMode) => {
     pose.setMode(m);
     setModeState(m);
   };
