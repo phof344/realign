@@ -21,3 +21,24 @@ export {
   type HoldStatus,
   type RelativeMetrics,
 } from "./calibration";
+export {
+  DEFAULT_LIMITS,
+  deviations,
+  ISSUE_INFO,
+  ISSUE_WEIGHT,
+  ISSUES,
+  limitsFor,
+  SENSITIVITY_SCALE,
+  type Issue,
+  type Limit,
+  type Limits,
+  type Sensitivity,
+} from "./thresholds";
+export {
+  DEFAULT_CLASSIFIER,
+  PostureClassifier,
+  type ClassifierEvent,
+  type ClassifierOptions,
+  type ClassifierSnapshot,
+  type Level,
+} from "./classifier";

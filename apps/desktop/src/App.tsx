@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useCalibrations } from "@/posture/calibration-store";
+import { postureMonitor } from "@/posture/posture-monitor";
 import { useRecalibrateHint } from "@/posture/use-recalibrate-hint";
 import { cn } from "@/lib/utils";
 import CameraDebug from "@/pages/CameraDebug";
@@ -28,6 +29,9 @@ function RecalibrateBanner({ tab, onCalibrate }: { tab: Tab; onCalibrate: () => 
 /** Temporary shell until real navigation arrives in Phase 12. */
 export default function App() {
   const { active } = useCalibrations();
+
+  // The classifier runs app-wide, not just on the debug page.
+  useEffect(() => postureMonitor.start(), []);
   const [tab, setTab] = useState<Tab>(active ? "debug" : "calibrations");
   // Bumped to remount the calibrations page straight into the wizard from the banner.
   const [wizardKey, setWizardKey] = useState(0);

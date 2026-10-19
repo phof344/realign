@@ -7,6 +7,7 @@ import { useCamera } from "@/camera/use-camera";
 import { usePose } from "@/pose/use-pose";
 import { cn } from "@/lib/utils";
 import CameraPreview from "@/components/CameraPreview";
+import ClassifierPanel from "./ClassifierPanel";
 import MetricsPanel from "./MetricsPanel";
 
 const STATUS: Record<CameraStatus, { label: string; dot: string }> = {
@@ -17,7 +18,7 @@ const STATUS: Record<CameraStatus, { label: string; dot: string }> = {
   error: { label: "Problem", dot: "bg-poor" },
 };
 
-/** Debug page for the camera (Phase 5), pose inference (Phase 6) and posture metrics (Phase 7). */
+/** Debug page for the camera (Phase 5), pose inference (Phase 6), posture metrics (Phase 7) and the classifier (Phase 9). */
 export default function CameraDebug() {
   const { camera, state } = useCamera();
   const { pose, state: ps } = usePose();
@@ -173,6 +174,7 @@ export default function CameraDebug() {
         </div>
       </div>
 
+      <ClassifierPanel />
       <MetricsPanel />
     </main>
   );

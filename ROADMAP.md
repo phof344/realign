@@ -492,15 +492,17 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 9 — Classifier, state machine & scoring
 **Goal:** Decide *when* posture is actually bad, without false alarms.
-- [ ] A state machine: `Good`, `Drifting`, `Poor`, `Away`, and `Paused`.
-- [ ] Per-metric thresholds as a deviation from the baseline, with Relaxed / Balanced / Strict presets.
-- [ ] Hysteresis plus a minimum duration (default 30 s) before the state worsens.
-- [ ] Score each frame (0–100) and smooth it with an EMA.
-- [ ] Identify the "dominant issue" (e.g., forward head) so feedback can be specific.
-- [ ] Emit events: `stateChanged`, `scoreUpdated`, `issueDetected`.
-- [ ] Unit tests with synthetic sequences: brief slouches must **not** trigger; sustained slouches must.
+- [x] A state machine: `Good`, `Drifting`, `Poor`, `Away`, and `Paused`. → `posture-core/classifier.ts`; away after 10 s unseen, paused while the camera is off
+- [x] Per-metric thresholds as a deviation from the baseline, with Relaxed / Balanced / Strict presets. → `thresholds.ts` (×1.4 / ×1 / ×0.7); forward-head and lean-in limits tuned to the user's slouch sample when recorded
+- [x] Hysteresis plus a minimum duration (default 30 s) before the state worsens. → recovery needs < 80% of the limit for 3 s
+- [x] Score each frame (0–100) and smooth it with an EMA. → time-based EMA, τ = 5 s
+- [x] Identify the "dominant issue" (e.g., forward head) so feedback can be specific. → weighted; head turn counts least
+- [x] Emit events: `stateChanged`, `scoreUpdated`, `issueDetected`. → app-wide `postureMonitor` (`src/posture/posture-monitor.ts`); classifier card on the debug page
+- [ ] Unit tests with synthetic sequences: brief slouches must **not** trigger; sustained slouches must. → **skipped** (tests skipped for now)
 
 **Done when:** sitting for 5 minutes with natural movement produces zero false `Poor` states, and a sustained slouch triggers within the configured time.
+
+> ⚠️ **Status:** built; typecheck, lint and build pass. **Not verified (tests skipped):** the synthetic-sequence tests and the 5-minute "no false Poor" check. Limits are first guesses until Phase 11 tunes them on recordings.
 
 #### Phase 10 — Presence detection & auto-pause
 **Goal:** Don't track or nag when nobody's there.

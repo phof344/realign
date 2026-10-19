@@ -20,6 +20,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - MediaPipe WASM and pose model are prepared automatically before dev/build and are no longer committed to git (Phase 6).
 - Posture metrics: neck drop, lean-in, shoulder tilt, head roll, head turn and presence, aspect-corrected and normalized by shoulder width, with a 3-second rolling median; live readouts on the debug page (Phase 7).
 - Calibration: framing check with fix-it tips, 5-second "sit tall" hold, optional slouch sample, multiple named calibrations with one active, recalibrate prompts; metrics shown relative to the active calibration (Phase 8).
+- Posture classifier: Good / Drifting / Poor / Away / Paused with a 30-second "must persist" rule and recovery hysteresis, Relaxed / Balanced / Strict sensitivity, limits tuned to your slouch sample, smoothed 0–100 score, dominant issue with a tip, and events; classifier card on the debug page (Phase 9).
 
 ### Changed
 - Rust crate renamed from `desktop` to `realign` (binary is now `realign.exe`).
