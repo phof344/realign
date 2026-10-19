@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { PostureState } from "@realign/shared-types";
 import { startProgress } from "@/achievements/progress";
 import { getCameraService } from "@/camera/use-camera";
+import { startCrashReporting } from "@/diagnostics/crash-reporting";
 import { nudgeManager } from "@/nudges/nudge-manager";
 import { getPoseEngine } from "@/pose/use-pose";
 import { reminderManager } from "@/reminders/reminder-manager";
@@ -74,6 +75,7 @@ export function startAppController(): void {
   nudgeManager.start();
   reminderManager.start();
   startProgress();
+  startCrashReporting();
 
   // ---- PC locked / screen off (Rust watches Windows; Phase 24) ----
   let systemHold: SystemHold | null = null;

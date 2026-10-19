@@ -1,5 +1,8 @@
 // Overlay window script: fades the edge glow in and out when Rust says so (src-tauri/src/overlay.rs).
 import { listen } from "@tauri-apps/api/event";
+import { installLogging } from "@/diagnostics/logging";
+
+installLogging("overlay");
 
 const glow = document.getElementById("glow") as HTMLDivElement;
 

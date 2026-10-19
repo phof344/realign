@@ -2,9 +2,13 @@ import { StrictMode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import ErrorBoundary from "./components/ErrorBoundary";
 import Splash from "./components/Splash";
 import { initDatabase } from "./db/init";
+import { installLogging } from "./diagnostics/logging";
 import "./index.css";
+
+installLogging("main");
 
 const root = createRoot(document.getElementById("root") as HTMLElement);
 
@@ -15,7 +19,18 @@ initDatabase().then(
   () => {
     root.render(
       <StrictMode>
-        <App />
+        <ErrorBoundary
+          fallback={() => (
+            <Splash>
+              Re:Align hit a problem.{" "}
+              <button className="font-semibold underline" onClick={() => location.reload()}>
+                Reload
+              </button>
+            </Splash>
+          )}
+        >
+          <App />
+        </ErrorBoundary>
       </StrictMode>,
     );
     // Startup timing (Phase 24): Rust records when the UI was ready; shown in Settings › About.

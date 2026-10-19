@@ -9,6 +9,7 @@ import { usePose } from "@/pose/use-pose";
 import { cn } from "@/lib/utils";
 import CameraPreview from "@/components/CameraPreview";
 import ClassifierPanel from "./ClassifierPanel";
+import CrashTestPanel from "./CrashTestPanel";
 import PresencePanel from "./PresencePanel";
 import MetricsPanel from "./MetricsPanel";
 
@@ -179,6 +180,7 @@ export default function CameraDebug() {
       <PresencePanel />
       <ClassifierPanel />
       <MetricsPanel />
+      <CrashTestPanel />
     </main>
   );
 }

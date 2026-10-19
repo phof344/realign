@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import AchievementToast from "@/components/AchievementToast";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import PageError from "@/components/PageError";
 import TipsTour from "@/components/TipsTour";
 import { useProgress } from "@/achievements/progress";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,7 @@ const MAIN_NAV = [
 const TOOLS_NAV = [
   { to: "/calibrations", label: "Calibrations" },
   { to: "/debug", label: "Debug" },
+  { to: "/feedback", label: "Send feedback" },
 ];
 
 const DOT: Record<TrayState, string> = {
@@ -137,7 +140,12 @@ export default function AppLayout() {
         <div className="px-6 pt-4 empty:hidden">
           <RecalibrateBanner />
         </div>
-        {unmountPage ? null : <Outlet />}
+        {unmountPage ? null : (
+          // Keyed by page: moving to another page clears a crashed one.
+          <ErrorBoundary key={pathname} fallback={(retry) => <PageError retry={retry} />}>
+            <Outlet />
+          </ErrorBoundary>
+        )}
         <TipsTour />
         <AchievementToast />
       </div>

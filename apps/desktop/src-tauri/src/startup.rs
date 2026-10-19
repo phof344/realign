@@ -22,7 +22,7 @@ pub fn mark_start() {
 pub fn mark_tray() {
     let ms = elapsed_ms();
     let _ = TRAY_MS.set(ms);
-    eprintln!("startup: tray ready after {ms} ms");
+    log::info!("startup: tray ready after {ms} ms");
 }
 
 #[derive(Serialize)]

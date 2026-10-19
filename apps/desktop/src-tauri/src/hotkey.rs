@@ -20,9 +20,9 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) {
     match plugin {
         Ok(p) => {
             if let Err(e) = app.plugin(p) {
-                eprintln!("water hotkey unavailable: {e}");
+                log::warn!("water hotkey unavailable: {e}");
             }
         }
-        Err(e) => eprintln!("water hotkey unavailable: {e}"),
+        Err(e) => log::warn!("water hotkey unavailable: {e}"),
     }
 }

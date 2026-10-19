@@ -9,6 +9,7 @@
     "autostart:default",
     "sql:default",
     "sql:allow-execute",
-    "notification:default"
+    "notification:default",
+    "log:default"
   ]
 }

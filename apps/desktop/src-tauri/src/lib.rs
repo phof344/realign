@@ -1,4 +1,5 @@
 mod db;
+mod diagnostics;
 mod gpu;
 mod hotkey;
 mod overlay;
@@ -16,6 +17,10 @@ pub fn run() {
     let context = tauri::generate_context!();
     // Before any window: every webview must be created with the same browser arguments.
     let gpu = gpu::GpuChoice::decide(&context.config().identifier);
+    diagnostics::install_panic_hook(
+        &context.config().identifier,
+        context.package_info().version.to_string(),
+    );
 
     tauri::Builder::default()
         // Must be first: a second launch just focuses the running app.
@@ -27,6 +32,7 @@ pub fn run() {
                 .args([window::AUTOSTART_ARG])
                 .build(),
         )
+        .plugin(diagnostics::plugin())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(
@@ -40,7 +46,7 @@ pub fn run() {
         .setup(|app| {
             // Before the UI opens the database (which runs any new migrations).
             if let Err(e) = db::backup_before_migrations(app.handle()) {
-                eprintln!("database backup failed: {e}");
+                log::error!("database backup failed: {e}");
             }
             window::create_main(app.handle())?;
             tray::setup(app.handle())?;
@@ -64,6 +70,11 @@ pub fn run() {
             reminder::open_main,
             share::save_image,
             gpu::gpu_info,
+            diagnostics::take_crash_report,
+            diagnostics::recent_logs,
+            diagnostics::log_folder,
+            diagnostics::save_report,
+            diagnostics::force_panic,
             startup::mark_ui_ready,
             startup::startup_times,
             gpu::set_gpu_preference,

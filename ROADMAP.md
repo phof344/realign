@@ -734,12 +734,14 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 25 — Logging, error handling & crash reporting
 **Goal:** Know when things break in the field.
-- [ ] Structured logs with `tauri-plugin-log` and rotating files.
-- [ ] A React error boundary and a Rust panic hook.
-- [ ] Opt-in crash reporting (Sentry free tier) with personal data scrubbed.
-- [ ] A "Send feedback / report a bug" form in the app that attaches logs (with consent).
+- [x] Structured logs with `tauri-plugin-log` and rotating files. → `src-tauri/src/diagnostics.rs`: `%LOCALAPPDATA%\com.realign.app\logs\realign.log`, 1 MB, last 5 kept, local time, level + target per line; console warnings/errors and uncaught errors from all three windows are forwarded (`src/diagnostics/logging.ts`)
+- [x] A React error boundary and a Rust panic hook. → a page-level boundary (sidebar and monitoring keep working, "Try again" / "Report a bug") plus one around the whole app; the panic hook logs and writes `crash-pending.json`, picked up on the next launch
+- [x] Opt-in crash reporting (Sentry free tier) with personal data scrubbed. → `@sentry/browser` 11, only while Settings › Privacy › Send crash reports is on; no user info, cookies, headers or bodies; names, user paths, emails and long numbers scrubbed from every event (`src/diagnostics/scrub.ts`); Rust panics sent on the next launch. Needs `VITE_SENTRY_DSN` at build time (`apps/desktop/.env.example`); without it everything stays local
+- [x] A "Send feedback / report a bug" form in the app that attaches logs (with consent). → `/feedback` (sidebar › Send feedback, Settings › About, crashed pages): bug / idea / other, optional reply email, logs attached only if ticked (with a preview of exactly what's sent); sends through Sentry's feedback endpoint, or saves a text report to `Documents\Re-Align`
 
 **Done when:** a forced crash shows up in Sentry (when opted in), and users can send feedback from the app.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy, build and `tauri build --debug` pass. Debug page has buttons for an uncaught JS error, a page crash and a Rust panic. **Not verified (tests skipped):** no Sentry project/DSN exists yet, so nothing has been sent; log rotation and the forced-crash path haven't been run.
 
 #### Phase 26 — Packaging, signing & auto-update
 **Goal:** An installer that real users trust.

@@ -28,6 +28,7 @@ import {
   type GpuInfo,
   type GpuPreference,
 } from "@/perf/gpu";
+import { crashReportingAvailable } from "@/diagnostics/crash-reporting";
 import { resetAllSettings } from "@/settings/reset";
 import { useAppStore, type Theme } from "@/store/app-store";
 import { cn } from "@/lib/utils";
@@ -513,7 +514,11 @@ function PrivacySection() {
       </Row>
       <Row
         title="Send crash reports"
-        hint="Anonymous error details that help fix bugs. No camera data, ever. Off by default."
+        hint={`Error details with your name, paths and emails removed. No camera data, ever. Off by default.${
+          crashReportingAvailable
+            ? ""
+            : " (Not set up in this build: errors only go to the local log.)"
+        }`}
       >
         <Toggle
           id="settings-crash-reports"
@@ -543,6 +548,7 @@ function AboutSection() {
         <span />
       </Row>
       <StartupRow />
+      <LogsRow />
       <Row title="Your data" hint={dbPath ?? "…"}>
         <Button
           size="sm"
@@ -556,6 +562,29 @@ function AboutSection() {
         </Button>
       </Row>
     </Section>
+  );
+}
+
+function LogsRow() {
+  return (
+    <Row title="Logs & feedback" hint="Logs stay on this PC unless you attach them to a report.">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            void invoke<string>("log_folder")
+              .then((dir) => revealItemInDir(dir))
+              .catch((e: unknown) => console.error("Opening the log folder failed", e))
+          }
+        >
+          Show logs
+        </Button>
+        <Button size="sm" asChild>
+          <Link to="/feedback">Send feedback</Link>
+        </Button>
+      </div>
+    </Row>
   );
 }
 

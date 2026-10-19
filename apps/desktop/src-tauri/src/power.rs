@@ -43,7 +43,7 @@ pub fn setup(app: &AppHandle) {
     let _ = APP.set(app.clone());
     std::thread::spawn(|| {
         if let Err(e) = unsafe { listen() } {
-            eprintln!("lock / display notifications unavailable: {e}");
+            log::warn!("lock / display notifications unavailable: {e}");
         }
     });
 }
