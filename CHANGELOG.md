@@ -18,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The app grants itself camera access for its own pages, so WebView2 no longer shows a browser-style prompt (Phase 5).
 - Pose detection: MediaPipe Pose in a background worker (GPU with CPU fallback, warm-up at startup), One-Euro smoothing with visibility gating, `onLandmarks` stream, skeleton overlay on the debug page (Phase 6).
 - MediaPipe WASM and pose model are prepared automatically before dev/build and are no longer committed to git (Phase 6).
+- Posture metrics: neck drop, lean-in, shoulder tilt, head roll, head turn and presence, aspect-corrected and normalized by shoulder width, with a 3-second rolling median; live readouts on the debug page (Phase 7).
 
 ### Changed
 - Rust crate renamed from `desktop` to `realign` (binary is now `realign.exe`).

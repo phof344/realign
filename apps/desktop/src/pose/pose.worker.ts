@@ -66,6 +66,7 @@ function detect(msg: Extract<ToWorker, { type: "frame" }>) {
     msg.bitmap.close();
     return;
   }
+  const aspect = msg.bitmap.width / msg.bitmap.height;
   const t0 = performance.now();
   const res = landmarker.detectForVideo(msg.bitmap, nextTimestamp(msg.timestamp));
   const inferenceMs = performance.now() - t0;
@@ -74,7 +75,7 @@ function detect(msg: Extract<ToWorker, { type: "frame" }>) {
   const landmarks: Landmark[] | null = first
     ? first.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility ?? 0 }))
     : null;
-  ctx.postMessage({ type: "result", timestamp: msg.timestamp, landmarks, inferenceMs });
+  ctx.postMessage({ type: "result", timestamp: msg.timestamp, landmarks, inferenceMs, aspect });
 }
 
 ctx.onmessage = (e) => {

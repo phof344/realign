@@ -11,5 +11,12 @@ export type ToWorker =
 /** Messages from the pose worker back to the app. */
 export type FromWorker =
   | { type: "ready"; delegate: Delegate; fellBack: boolean; loadMs: number; warmupMs: number }
-  | { type: "result"; timestamp: number; landmarks: Landmark[] | null; inferenceMs: number }
+  | {
+      type: "result";
+      timestamp: number;
+      landmarks: Landmark[] | null;
+      inferenceMs: number;
+      /** Frame width ÷ height, needed to turn normalized x/y into undistorted geometry. */
+      aspect: number;
+    }
   | { type: "error"; message: string };

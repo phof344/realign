@@ -7,3 +7,5 @@ export {
   type SmootherOptions,
 } from "./landmarks";
 export { OneEuroFilter, DEFAULT_ONE_EURO, type OneEuroOptions } from "./one-euro";
+export { computeFrameMetrics, leanInRatio, NO_METRICS, type FrameMetrics } from "./metrics";
+export { MetricsWindow, type WindowedMetrics } from "./metrics-window";

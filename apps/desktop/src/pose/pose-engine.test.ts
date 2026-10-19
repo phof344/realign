@@ -101,7 +101,7 @@ describe("PoseEngine", () => {
     expect(grab).toHaveBeenCalledTimes(1);
 
     camera.set("paused");
-    worker.reply({ type: "result", timestamp: 1, landmarks: null, inferenceMs: 10 });
+    worker.reply({ type: "result", timestamp: 1, landmarks: null, inferenceMs: 10, aspect: 4 / 3 });
     grab.mockClear();
     await vi.advanceTimersByTimeAsync(1000);
     expect(grab).not.toHaveBeenCalled();
@@ -116,7 +116,7 @@ describe("PoseEngine", () => {
     expect(grab).toHaveBeenCalledTimes(1);
     expect(worker.frames()).toHaveLength(1);
 
-    worker.reply({ type: "result", timestamp: 1, landmarks: null, inferenceMs: 10 });
+    worker.reply({ type: "result", timestamp: 1, landmarks: null, inferenceMs: 10, aspect: 4 / 3 });
     await vi.advanceTimersByTimeAsync(100);
     expect(worker.frames()).toHaveLength(2);
   });
@@ -131,7 +131,13 @@ describe("PoseEngine", () => {
 
     for (let i = 0; i < 10; i++) {
       await vi.advanceTimersByTimeAsync(70);
-      worker.reply({ type: "result", timestamp: i * 70, landmarks: person(), inferenceMs: 20 });
+      worker.reply({
+        type: "result",
+        timestamp: i * 70,
+        landmarks: person(),
+        inferenceMs: 20,
+        aspect: 4 / 3,
+      });
     }
     await vi.advanceTimersByTimeAsync(500);
 
@@ -139,6 +145,7 @@ describe("PoseEngine", () => {
     expect(frames.at(-1)!.landmarks).toHaveLength(33);
     expect(frames.at(-1)!.landmarks![0]).toMatchObject({ x: 0.5, visible: true });
     expect(engine.getState()).toMatchObject({ personDetected: true, inferenceMs: 20 });
+    expect(frames.at(-1)!.aspect).toBeCloseTo(4 / 3);
     expect(engine.getState().fps).toBeGreaterThan(0);
   });
 
@@ -150,7 +157,7 @@ describe("PoseEngine", () => {
     ready(worker);
     camera.set("live");
     await vi.advanceTimersByTimeAsync(70);
-    worker.reply({ type: "result", timestamp: 0, landmarks: null, inferenceMs: 15 });
+    worker.reply({ type: "result", timestamp: 0, landmarks: null, inferenceMs: 15, aspect: 4 / 3 });
     await vi.advanceTimersByTimeAsync(500);
     expect(frames[0]!.landmarks).toBeNull();
     expect(engine.getState().personDetected).toBe(false);

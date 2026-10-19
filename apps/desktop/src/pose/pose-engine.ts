@@ -168,6 +168,7 @@ export class PoseEngine {
           timestamp: msg.timestamp,
           landmarks: this.smoother.smooth(msg.landmarks, msg.timestamp),
           inferenceMs: msg.inferenceMs,
+          aspect: msg.aspect,
         };
         this.lastPerson = frame.landmarks !== null;
         for (const l of this.frameListeners) l(frame);

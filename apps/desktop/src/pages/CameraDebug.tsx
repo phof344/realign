@@ -8,6 +8,7 @@ import { FPS_MODES, type FpsMode } from "@/camera/frame-ticker";
 import { useCamera } from "@/camera/use-camera";
 import { usePose } from "@/pose/use-pose";
 import { cn } from "@/lib/utils";
+import MetricsPanel from "./MetricsPanel";
 
 const STATUS: Record<CameraStatus, { label: string; dot: string }> = {
   idle: { label: "Off", dot: "bg-muted-foreground" },
@@ -47,7 +48,7 @@ function drawSkeleton(canvas: HTMLCanvasElement, frame: PoseFrame) {
   }
 }
 
-/** Debug page for the camera pipeline (Phase 5) and pose inference (Phase 6). */
+/** Debug page for the camera (Phase 5), pose inference (Phase 6) and posture metrics (Phase 7). */
 export default function CameraDebug() {
   const { camera, state } = useCamera();
   const { pose, state: ps } = usePose();
@@ -240,6 +241,8 @@ export default function CameraDebug() {
           </Card>
         </div>
       </div>
+
+      <MetricsPanel />
     </main>
   );
 }

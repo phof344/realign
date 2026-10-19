@@ -467,13 +467,15 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 7 — Posture metrics engine
 **Goal:** Turn landmarks into numbers that mean something. This lives in `packages/posture-core` as pure, framework-free TypeScript.
-- [ ] Implement the metrics in [§5](#5-posture-detection-approach): neck drop ratio, lean-in ratio, shoulder tilt, head roll, head yaw, and presence.
-- [ ] Normalize by shoulder width so camera distance doesn't matter.
-- [ ] Use rolling windows (e.g., 3 s median) to reject jitter.
-- [ ] Unit tests with hand-built landmark fixtures for each metric.
-- [ ] Add live metric readouts to the debug page.
+- [x] Implement the metrics in [§5](#5-posture-detection-approach): neck drop ratio, lean-in ratio, shoulder tilt, head roll, head yaw, and presence. → `posture-core/src/metrics.ts`; corrected for the 4:3 frame (x and y are normalized separately); null when landmarks aren't visible
+- [x] Normalize by shoulder width so camera distance doesn't matter.
+- [x] Use rolling windows (e.g., 3 s median) to reject jitter. → `MetricsWindow`
+- [x] Unit tests with hand-built landmark fixtures for each metric. → 13 tests; 58 total passing
+- [x] Add live metric readouts to the debug page. → `MetricsPanel` with 30 s sparklines
 
 **Done when:** each metric visibly responds correctly when you slouch, lean in, or tilt, and the unit tests pass.
+
+> ⚠️ **Status:** unit tests pass; the real-movement check was **skipped** (first guided run had no one following along; re-run skipped by choice). Real-world accuracy gets measured in Phase 11 with labelled recordings.
 
 #### Phase 8 — Calibration flow
 **Goal:** Personal baselines, because everyone's "good posture" looks different on camera.

@@ -31,4 +31,6 @@ export interface PoseFrame {
   landmarks: SmoothedLandmark[] | null;
   /** Time the model took on this frame. */
   inferenceMs: number;
+  /** Frame width ÷ height (4/3 for 640×480). x and y are normalized separately, so geometry needs it. */
+  aspect: number;
 }
