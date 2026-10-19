@@ -32,6 +32,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Settings: one page with Camera (device, battery saver), Posture (sensitivity, wait, which issues to watch, recalibrate), Nudges, a Reminders summary, Startup & look, Privacy (pause, crash-report opt-in), Account and About (version, data folder); "Reset to defaults" keeps calibrations and history (Phase 18).
 - Onboarding: first-run setup (welcome, how it works and privacy promise, camera, framing check and calibration, goals, nudge preview, start at login, done), skippable and resumable, re-runnable from Settings; consent recorded with a version and time; first-day tips (Phase 19).
 - Today dashboard: live score gauge with state and tip (camera preview toggle), sitting time, good-posture %, breaks and eye rests from saved data, water ring, today's posture timeline in 5-minute blocks, most common slip, and quick actions (pause, recalibrate, start break) (Phase 20).
+- History: day / week / month views with average score, good posture %, sitting and breaks (each compared with the previous period), good-posture and score charts, sitting time with breaks, most common issues, reminder follow-through, a 12-week calendar heatmap, a table view and an empty state (Phase 21).
 
 ### Changed
 - Calibrations, posture settings, theme and water are stored in SQLite instead of localStorage; existing data is imported once (Phase 13).

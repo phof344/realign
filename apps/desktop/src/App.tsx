@@ -7,6 +7,7 @@ import { useAppStore } from "@/store/app-store";
 import CameraDebug from "@/pages/CameraDebug";
 import Calibrations from "@/pages/Calibrations";
 import ComingSoon from "@/pages/ComingSoon";
+import History from "@/pages/History";
 import Onboarding from "@/pages/Onboarding";
 import Reminders from "@/pages/Reminders";
 import Settings from "@/pages/Settings";
@@ -45,14 +46,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<Home />} />
           <Route path="today" element={<Today />} />
-          <Route
-            path="history"
-            element={
-              <ComingSoon title="History" phase="Phase 21">
-                Day, week and month charts of your posture.
-              </ComingSoon>
-            }
-          />
+          <Route path="history" element={<History />} />
           <Route path="reminders" element={<Reminders />} />
           <Route path="stretches" element={<StretchesRoute />} />
           <Route path="settings" element={<Settings />} />

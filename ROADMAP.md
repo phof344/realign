@@ -674,18 +674,20 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 21 — History & progress charts
 **Goal:** Show improvement over time.
-- [ ] Day, week, and month views using a chart library (Recharts or visx).
-- [ ] Charts:
+- [x] Day, week, and month views using a chart library (Recharts or visx). → small custom SVG charts on the brand tokens instead (`src/charts/`), no extra dependency; days grouped by local time in SQL
+- [x] Charts: → one series each, hover/keyboard tooltips, "Show as table" view
   - Average score trend
   - Good-posture % per day
   - Sitting time vs breaks
   - Most common issue
   - Reminder adherence
-- [ ] A calendar heatmap of posture scores.
-- [ ] Compare this week with last week.
-- [ ] An empty state for brand-new users.
+- [x] A calendar heatmap of posture scores. → last 12 weeks, 5-step teal ramp
+- [x] Compare this week with last week. → stat tiles show the change vs the previous day / week / 30 days
+- [x] An empty state for brand-new users.
 
 **Done when:** after a week of use, the charts tell an accurate story of your habits.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. **Not verified (tests skipped):** the charts with a real week of data, and a visual check of the rendered charts.
 
 #### Phase 22 — Recommendations engine
 **Goal:** Personalized ergonomic advice, as promised in the PDF.

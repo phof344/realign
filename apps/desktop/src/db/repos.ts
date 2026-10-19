@@ -430,3 +430,153 @@ export const todayRepo = {
     };
   },
 };
+
+// ---------------------------------------------------------------------------------------------
+// History (Phase 21). Times are stored in UTC; grouping uses the local UTC offset so "a day"
+// is the user's day.
+// ---------------------------------------------------------------------------------------------
+
+/** SQLite date modifier for the local offset, e.g. "+480 minutes" in Manila. */
+function offsetModifier(): string {
+  const minutes = -new Date().getTimezoneOffset();
+  return `${minutes >= 0 ? "+" : ""}${minutes} minutes`;
+}
+
+/** UTC bounds for local days [fromDay, toDay] inclusive. */
+function rangeBounds(fromDay: string, toDay: string): [string, string] {
+  const from = new Date(`${fromDay}T00:00:00`).getTime();
+  const to = new Date(`${toDay}T00:00:00`).getTime() + 86_400_000;
+  return [nowIso(from), nowIso(to)];
+}
+
+export interface DayRow {
+  day: string; // YYYY-MM-DD (local)
+  avgScore: number | null;
+  goodS: number;
+  driftingS: number;
+  poorS: number;
+  activeMinutes: number;
+  breaksDone: number;
+}
+
+export interface HourRow {
+  hour: number; // 0-23 local
+  avgScore: number | null;
+  goodS: number;
+  judgedS: number;
+}
+
+export const historyRepo = {
+  /** One row per local day that has any data, oldest first. */
+  async daily(fromDay: string, toDay: string): Promise<DayRow[]> {
+    const [from, to] = rangeBounds(fromDay, toDay);
+    const off = offsetModifier();
+    const [posture, sessions, breaks] = await Promise.all([
+      db().select<
+        {
+          day: string;
+          avg_score: number | null;
+          good_s: number;
+          drifting_s: number;
+          poor_s: number;
+        }[]
+      >(
+        `SELECT date(minute_ts, $3) AS day, AVG(avg_score) AS avg_score,
+                SUM(good_s) AS good_s, SUM(drifting_s) AS drifting_s, SUM(poor_s) AS poor_s
+         FROM posture_minutes
+         WHERE deleted_at IS NULL AND minute_ts >= $1 AND minute_ts < $2
+         GROUP BY day`,
+        [from, to, off],
+      ),
+      db().select<{ day: string; m: number }[]>(
+        `SELECT date(started_at, $3) AS day, SUM(active_minutes) AS m FROM sessions
+         WHERE deleted_at IS NULL AND started_at >= $1 AND started_at < $2 GROUP BY day`,
+        [from, to, off],
+      ),
+      db().select<{ day: string; n: number }[]>(
+        `SELECT date(fired_at, $3) AS day, COUNT(*) AS n FROM reminders_log
+         WHERE deleted_at IS NULL AND type = 'break' AND action = 'done'
+           AND fired_at >= $1 AND fired_at < $2
+         GROUP BY day`,
+        [from, to, off],
+      ),
+    ]);
+    const days = new Map<string, DayRow>();
+    const row = (day: string) => {
+      let r = days.get(day);
+      if (!r) {
+        r = {
+          day,
+          avgScore: null,
+          goodS: 0,
+          driftingS: 0,
+          poorS: 0,
+          activeMinutes: 0,
+          breaksDone: 0,
+        };
+        days.set(day, r);
+      }
+      return r;
+    };
+    for (const p of posture) {
+      Object.assign(row(p.day), {
+        avgScore: p.avg_score,
+        goodS: p.good_s ?? 0,
+        driftingS: p.drifting_s ?? 0,
+        poorS: p.poor_s ?? 0,
+      });
+    }
+    for (const s of sessions) row(s.day).activeMinutes = s.m ?? 0;
+    for (const b of breaks) row(b.day).breaksDone = b.n;
+    return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
+  },
+
+  /** Per local hour of one day (Day view). */
+  async hourly(day: string): Promise<HourRow[]> {
+    const [from, to] = rangeBounds(day, day);
+    const rows = await db().select<
+      { hour: string; avg_score: number | null; good_s: number; judged_s: number }[]
+    >(
+      `SELECT strftime('%H', minute_ts, $3) AS hour, AVG(avg_score) AS avg_score,
+              SUM(good_s) AS good_s, SUM(good_s + drifting_s + poor_s) AS judged_s
+       FROM posture_minutes
+       WHERE deleted_at IS NULL AND minute_ts >= $1 AND minute_ts < $2
+       GROUP BY hour ORDER BY hour`,
+      [from, to, offsetModifier()],
+    );
+    return rows.map((r) => ({
+      hour: Number(r.hour),
+      avgScore: r.avg_score,
+      goodS: r.good_s ?? 0,
+      judgedS: r.judged_s ?? 0,
+    }));
+  },
+
+  /** Minutes in which each issue was the dominant one. */
+  async issues(fromDay: string, toDay: string): Promise<{ issue: string; minutes: number }[]> {
+    const [from, to] = rangeBounds(fromDay, toDay);
+    return db().select(
+      `SELECT dominant_issue AS issue, COUNT(*) AS minutes FROM posture_minutes
+       WHERE deleted_at IS NULL AND dominant_issue IS NOT NULL
+         AND minute_ts >= $1 AND minute_ts < $2
+       GROUP BY dominant_issue ORDER BY minutes DESC`,
+      [from, to],
+    );
+  },
+
+  /** Reminder answers per type: how many were done vs fired. */
+  async adherence(
+    fromDay: string,
+    toDay: string,
+  ): Promise<{ type: string; done: number; total: number }[]> {
+    const [from, to] = rangeBounds(fromDay, toDay);
+    return db().select(
+      `SELECT type, SUM(CASE WHEN action IN ('done', 'fixed') THEN 1 ELSE 0 END) AS done,
+              COUNT(*) AS total
+       FROM reminders_log
+       WHERE deleted_at IS NULL AND fired_at >= $1 AND fired_at < $2
+       GROUP BY type`,
+      [from, to],
+    );
+  },
+};
