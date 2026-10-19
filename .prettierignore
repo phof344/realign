@@ -10,3 +10,6 @@ pnpm-lock.yaml
 
 # Throwaway Phase 2 harness output
 spikes/results
+
+# Supabase CLI cache (link info)
+supabase/.temp

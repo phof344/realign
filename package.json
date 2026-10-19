@@ -19,9 +19,8 @@
     "rust:fmt": "cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check",
     "rust:lint": "cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings",
     "rust:test": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml",
-    "db:link": "supabase link",
-    "db:push": "supabase db push",
-    "db:push:dry": "supabase db push --dry-run",
+    "db:apply": "node scripts/db-apply.mjs",
+    "db:apply:dry": "node scripts/db-apply.mjs --dry-run",
     "db:new": "supabase migration new",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm rust:fmt && pnpm rust:lint && pnpm rust:test"
   },
