@@ -1,0 +1,1289 @@
+<title>Re:Align Wireframes</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+/>
+<style>
+  /* Layout: a screen picker beside a Windows-style app frame; tester notes sit under the frame. Tokens mirror packages/ui/src/theme.css */
+  :root {
+    --bg: #f7fbfa;
+    --surface: #ffffff;
+    --sunken: #eef5f4;
+    --fg: #0f1d20;
+    --muted: #5c6c6f;
+    --line: #dde7e7;
+    --primary: #008176;
+    --on-primary: #ffffff;
+    --tint: #e3f4f1;
+    --on-tint: #134e48;
+    --good: #51b67a;
+    --drifting: #f5a939;
+    --poor: #e6715b;
+    --on-status: #0f1d20;
+    --desk: #c9d6d5;
+    --shadow: 0 1px 2px rgb(15 29 32 / 6%), 0 8px 24px rgb(15 29 32 / 8%);
+    --font: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --r: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #071417;
+      --surface: #0e1d21;
+      --sunken: #13262a;
+      --fg: #ecf4f2;
+      --muted: #97a9a9;
+      --line: #273639;
+      --primary: #45c1b4;
+      --on-primary: #0f1d20;
+      --tint: #16332f;
+      --on-tint: #bfe9e2;
+      --desk: #1b2c30;
+      --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 35%);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #071417;
+    --surface: #0e1d21;
+    --sunken: #13262a;
+    --fg: #ecf4f2;
+    --muted: #97a9a9;
+    --line: #273639;
+    --primary: #45c1b4;
+    --on-primary: #0f1d20;
+    --tint: #16332f;
+    --on-tint: #bfe9e2;
+    --desk: #1b2c30;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 35%);
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 15px/1.55 var(--font);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 56px;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    margin: 0;
+    line-height: 1.2;
+  }
+  p {
+    margin: 0;
+  }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    gap: 24px;
+  }
+
+  /* Header */
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 32px;
+    align-items: end;
+    justify-content: space-between;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #14a597, #006a61);
+    display: grid;
+    place-content: center;
+    gap: 6px;
+    flex: none;
+  }
+  .mark i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fff;
+    display: block;
+  }
+  .word {
+    font-weight: 800;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+  }
+  .word b {
+    color: var(--primary);
+  }
+  .top p {
+    color: var(--muted);
+    max-width: 56ch;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--sunken);
+    color: var(--fg);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+  }
+
+  /* Main layout */
+  .main {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .picker {
+    display: grid;
+    gap: 4px;
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+  }
+  .picker .group {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 10px 4px;
+  }
+  .picker button {
+    text-align: left;
+    border: 0;
+    background: none;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .picker button span {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    min-width: 18px;
+  }
+  .picker button:hover {
+    background: var(--sunken);
+  }
+  .picker button[aria-current="true"] {
+    background: var(--tint);
+    color: var(--on-tint);
+    font-weight: 700;
+  }
+
+  /* App window frame */
+  .stage {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  .window {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .titlebar .mini {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: linear-gradient(135deg, #14a597, #006a61);
+    display: grid;
+    place-content: center;
+    gap: 2px;
+  }
+  .titlebar .mini i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #fff;
+    display: block;
+  }
+  .titlebar .ctl {
+    margin-left: auto;
+    display: flex;
+    gap: 14px;
+    letter-spacing: 0.1em;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 176px minmax(0, 1fr);
+    min-height: 560px;
+  }
+  .app.full {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    background: var(--sunken);
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .side .nav {
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .side .nav.on {
+    background: var(--surface);
+    color: var(--fg);
+    font-weight: 700;
+    box-shadow: var(--shadow);
+  }
+  .side .foot {
+    margin-top: auto;
+    font-size: 12px;
+    color: var(--muted);
+    display: grid;
+    gap: 4px;
+    padding: 10px;
+  }
+  .view {
+    padding: 24px;
+    display: grid;
+    gap: 18px;
+    align-content: start;
+    min-width: 0;
+  }
+  .view h2 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* Wireframe primitives */
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .grid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .grid4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 16px;
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    background: var(--surface);
+    min-width: 0;
+  }
+  .label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .big {
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .unit {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .btn {
+    border: 0;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-weight: 600;
+    font-size: 14px;
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .btn.ghost {
+    background: var(--sunken);
+    color: var(--fg);
+  }
+  .btn.line {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--fg);
+  }
+  .ph {
+    background: repeating-linear-gradient(135deg, var(--sunken) 0 10px, transparent 10px 20px);
+    border: 1px dashed var(--line);
+    border-radius: var(--r);
+    display: grid;
+    place-content: center;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 12px;
+  }
+  .bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--sunken);
+    overflow: hidden;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primary);
+  }
+  .toggle {
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--line);
+    position: relative;
+    flex: none;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--surface);
+  }
+  .toggle.on {
+    background: var(--primary);
+  }
+  .toggle.on::after {
+    left: 17px;
+  }
+  .setting {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .setting:last-child {
+    border-bottom: 0;
+  }
+  .setting small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--sunken);
+    border-radius: 8px;
+    padding: 2px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .seg span {
+    padding: 4px 10px;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .seg span.on {
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: var(--shadow);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--on-status);
+  }
+  .steps {
+    display: flex;
+    gap: 6px;
+  }
+  .steps i {
+    height: 4px;
+    flex: 1;
+    border-radius: 999px;
+    background: var(--line);
+  }
+  .steps i.done {
+    background: var(--primary);
+  }
+  .center {
+    justify-items: center;
+    text-align: center;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  /* Score ring */
+  .ring {
+    position: relative;
+    width: 168px;
+    height: 168px;
+  }
+  .ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .ring .v {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+  }
+  .ring .v b {
+    font-size: 44px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  /* Notes */
+  .notes {
+    border-left: 3px solid var(--primary);
+    background: var(--surface);
+    border-radius: 0 var(--r) var(--r) 0;
+    padding: 14px 18px;
+    display: grid;
+    gap: 6px;
+  }
+  .notes h3 {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .notes ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted);
+    font-size: 14px;
+    display: grid;
+    gap: 2px;
+  }
+  .notes .ask {
+    font-size: 14px;
+  }
+  .notes .ask b {
+    color: var(--primary);
+  }
+
+  /* Nudge demo desktop */
+  .desk {
+    position: relative;
+    background: var(--desk);
+    border-radius: 10px;
+    min-height: 420px;
+    padding: 28px;
+    overflow: hidden;
+  }
+  .desk .doc {
+    background: var(--surface);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    padding: 18px 22px;
+    max-width: 520px;
+    display: grid;
+    gap: 8px;
+  }
+  .desk .doc .ln {
+    height: 9px;
+    border-radius: 4px;
+    background: var(--sunken);
+  }
+  .glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s ease-out;
+    box-shadow: inset 0 0 60px 18px color-mix(in oklab, var(--drifting) 55%, transparent);
+  }
+  .glow.on {
+    opacity: 1;
+    animation: breathe 3s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  .taskbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    padding: 0 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .tray {
+    display: grid;
+    gap: 3px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--sunken);
+  }
+  .tray i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: block;
+    transition: background 0.3s;
+  }
+  .toast {
+    position: absolute;
+    right: 14px;
+    bottom: 52px;
+    width: min(320px, calc(100% - 28px));
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 12px 14px;
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    transform: translateY(8px);
+    opacity: 0;
+    transition: 0.25s ease-out;
+  }
+  .toast.on {
+    transform: none;
+    opacity: 1;
+  }
+  .toast b {
+    font-size: 14px;
+  }
+  .eye {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  /* Tray menu */
+  .menu {
+    width: 260px;
+    max-width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 6px;
+    font-size: 13px;
+  }
+  .menu div {
+    padding: 8px 10px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .menu div:hover {
+    background: var(--sunken);
+  }
+  .menu hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 4px 0;
+  }
+  .menu .hd {
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
+  /* Pricing */
+  .plan {
+    position: relative;
+  }
+  .plan.pick {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 1px var(--primary);
+  }
+  .price {
+    font-size: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .demo {
+    background: var(--tint);
+    color: var(--on-tint);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .method {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .method.on {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 1px var(--primary);
+  }
+
+  .qr {
+    width: 156px;
+    height: 156px;
+    display: grid;
+    grid-template-columns: repeat(13, 1fr);
+    gap: 1px;
+    padding: 8px;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+  .qr i {
+    background: #0f1d20;
+    border-radius: 1px;
+  }
+  .qr i.o {
+    background: transparent;
+  }
+
+  @media (max-width: 900px) {
+    .main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .picker {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .picker .group {
+      display: none;
+    }
+    .picker button {
+      background: var(--sunken);
+    }
+    .app {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .side {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .side .foot {
+      display: none;
+    }
+    .grid3,
+    .grid4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 520px) {
+    .grid2,
+    .grid3,
+    .grid4 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .view {
+      padding: 16px;
+    }
+    .titlebar .ctl {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glow.on {
+      animation: none;
+      opacity: 0.4;
+    }
+    * {
+      transition: none !important;
+    }
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div style="display: grid; gap: 10px">
+      <div class="brand">
+        <div class="mark" aria-hidden="true"><i></i><i></i></div>
+        <div class="word">
+          Re<b>:</b>Align
+          <span style="font-weight: 500; color: var(--muted); font-size: 18px">wireframes</span>
+        </div>
+      </div>
+      <p>
+        Mid-fidelity wireframes for every v1 screen, in the real brand colors. Pick a screen on the
+        left. Each one ends with what we'd love your feedback on.
+      </p>
+    </div>
+    <div class="legend" aria-label="Posture states">
+      <span class="chip"><span class="dot" style="background: var(--good)"></span>Good</span>
+      <span class="chip"
+        ><span class="dot" style="background: var(--drifting)"></span>Drifting</span
+      >
+      <span class="chip"><span class="dot" style="background: var(--poor)"></span>Poor</span>
+      <span class="chip"
+        ><span class="dot" style="background: var(--muted)"></span>Paused / away</span
+      >
+    </div>
+  </header>
+
+  <div class="main">
+    <nav class="picker" id="picker" aria-label="Screens"></nav>
+    <section class="stage">
+      <div class="window">
+        <div class="titlebar">
+          <div class="mini" aria-hidden="true"><i></i><i></i></div>
+          <span id="wtitle">Re:Align</span>
+          <div class="ctl" aria-hidden="true">—&nbsp;▢&nbsp;✕</div>
+        </div>
+        <div id="screen"></div>
+      </div>
+      <div class="notes" id="notes"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const NAV = ["Today", "History", "Reminders", "Stretches", "Settings", "Account"];
+  const shell = (active, inner) => `
+  <div class="app"><aside class="side">
+    ${NAV.map((n) => `<div class="nav${n === active ? " on" : ""}">${n}</div>`).join("")}
+    <div class="foot"><span><span class="dot" style="background:var(--good)"></span> Monitoring · webcam</span><span>Synced 2 min ago</span></div>
+  </aside><div class="view">${inner}</div></div>`;
+  const full = (inner) => `<div class="app full"><div class="view">${inner}</div></div>`;
+  const steps = (n, of = 9) =>
+    `<div class="steps" aria-label="Step ${n} of ${of}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? "done" : ""}"></i>`).join("")}</div>`;
+
+  function ring(score, color = "var(--good)") {
+    const c = 2 * Math.PI * 70,
+      off = c * (1 - score / 100);
+    return `<div class="ring"><svg viewBox="0 0 168 168" aria-hidden="true">
+    <circle cx="84" cy="84" r="70" fill="none" stroke="var(--sunken)" stroke-width="14"/>
+    <circle cx="84" cy="84" r="70" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+  </svg><div class="v"><b>${score}</b><span class="unit">posture score</span></div></div>`;
+  }
+
+  function weekChart() {
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      vals = [62, 70, 58, 74, 81, 77, 84];
+    const W = 560,
+      H = 220,
+      L = 36,
+      B = 28,
+      T = 12,
+      R = 8,
+      cw = (W - L - R) / 7,
+      y = (v) => T + (H - T - B) * (1 - v / 100);
+    let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Good posture percent per day, Mon to Sun: ${vals.join(", ")}">`;
+    for (const t of [0, 50, 100])
+      s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(t) + 4}" font-size="11" text-anchor="end" fill="var(--muted)">${t}%</text>`;
+    vals.forEach((v, i) => {
+      const x = L + i * cw + cw * 0.22,
+        w = cw * 0.56,
+        last = i === vals.length - 1;
+      s += `<rect x="${x}" y="${y(v)}" width="${w}" height="${y(0) - y(v)}" rx="5" fill="${last ? "var(--primary)" : "var(--tint)"}"/>`;
+      s += `<text x="${x + w / 2}" y="${y(v) - 6}" font-size="11" text-anchor="middle" fill="var(--fg)" font-weight="${last ? 700 : 500}">${v}</text>`;
+      s += `<text x="${x + w / 2}" y="${H - 8}" font-size="11" text-anchor="middle" fill="var(--muted)">${days[i]}</text>`;
+    });
+    return s + `</svg>`;
+  }
+
+  function timeline() {
+    const seg = [
+      ["good", 22],
+      ["drifting", 6],
+      ["good", 30],
+      ["away", 8],
+      ["good", 14],
+      ["poor", 4],
+      ["good", 16],
+    ];
+    const col = {
+      good: "var(--good)",
+      drifting: "var(--drifting)",
+      poor: "var(--poor)",
+      away: "var(--line)",
+    };
+    return `<div style="display:flex;height:14px;border-radius:999px;overflow:hidden" aria-label="Posture state across today">${seg.map(([k, w]) => `<i style="flex:${w};background:${col[k]}"></i>`).join("")}</div>
+  <div class="row mono" style="justify-content:space-between;color:var(--muted)"><span>9:00</span><span>11:00</span><span>13:00</span><span>15:00</span><span>now</span></div>`;
+  }
+
+  const qr = () => {
+    const on = [
+      0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 13, 14, 18, 20, 22, 24, 26, 27, 30, 31, 33, 36, 38, 39, 40,
+      41, 43, 45, 47, 49, 51, 52, 54, 57, 58, 61, 63, 65, 66, 68, 70, 72, 73, 75, 77, 78, 79, 81,
+      84, 86, 88, 90, 91, 92, 95, 96, 97, 99, 101, 103, 104, 105, 106, 108, 111, 112, 113, 114, 116,
+      117, 119, 121, 123, 124, 126, 129, 130, 132, 134, 135, 136, 137, 139, 141, 143, 144, 146, 148,
+      151, 153, 154, 156, 157, 158, 159, 160, 162, 164, 166, 168,
+    ];
+    return `<div class="qr" aria-label="Pairing QR code (placeholder)">${Array.from({ length: 169 }, (_, i) => `<i class="${on.includes(i) ? "" : "o"}"></i>`).join("")}</div>`;
+  };
+
+  const SCREENS = [
+    {
+      id: "onboarding",
+      group: "First run",
+      name: "Onboarding",
+      title: "Welcome to Re:Align",
+      html: () =>
+        full(`${steps(2)}<div class="card center" style="padding:32px;gap:14px;max-width:560px;justify-self:center">
+      <div class="mark" aria-hidden="true"><i></i><i></i></div>
+      <h2>How Re:Align works</h2>
+      <p class="sub">Your webcam watches your posture while you study. If you slouch for a while, the edges of your screen glow softly. That's it: no alarms, no pop-ups over your work.</p>
+      <div class="grid3" style="width:100%;text-align:left">
+        <div class="card"><span class="label">On-device AI</span><p style="font-size:14px">Video never leaves your PC.</p></div>
+        <div class="card"><span class="label">Only numbers saved</span><p style="font-size:14px">Scores per minute. No photos, ever.</p></div>
+        <div class="card"><span class="label">You're in control</span><p style="font-size:14px">Pause from the tray any time.</p></div>
+      </div>
+      <div class="row"><button class="btn ghost">Back</button><button class="btn">Allow camera</button></div>
+      <p class="sub" style="font-size:12px">No camera? You can still use break, eye-rest and water reminders.</p></div>`),
+      notes: [
+        "9 steps: welcome, how it works, camera, framing, calibration, goals, nudge preview, start at login, done.",
+        "Target: done in under 2 minutes, unaided (success criterion S8).",
+      ],
+      ask: "Does the privacy promise make you comfortable turning the camera on?",
+    },
+
+    {
+      id: "calibration",
+      group: "First run",
+      name: "Calibration",
+      title: "Calibrate your posture",
+      html: () =>
+        full(`${steps(5)}<div class="grid2">
+      <div class="ph" style="min-height:300px">Live camera preview<br>with skeleton overlay<br><br><span class="pill" style="background:var(--good)">Shoulders visible ✓</span></div>
+      <div class="card" style="gap:14px">
+        <h2>Sit comfortably tall</h2>
+        <p class="sub">Hold your best natural posture for 5 seconds. Not stiff, just tall.</p>
+        <div class="setting"><span>Shoulders in frame</span><span class="pill" style="background:var(--good)">OK</span></div>
+        <div class="setting"><span>Lighting</span><span class="pill" style="background:var(--good)">OK</span></div>
+        <div class="setting"><span>Camera height<small>Raise your laptop a little if you can</small></span><span class="pill" style="background:var(--drifting)">Low</span></div>
+        <div class="bar" aria-label="Hold progress 3 of 5 seconds"><i style="width:60%"></i></div>
+        <p class="mono" style="color:var(--muted)">Holding… 3 / 5 s</p>
+        <div class="row"><button class="btn">Start 5-second hold</button><button class="btn line">Skip for now</button></div>
+      </div></div>`),
+      notes: [
+        "A framing check runs first, with fix-it tips.",
+        "Can be redone any time from Settings → Posture.",
+      ],
+      ask: "Are the tips clear enough to fix your camera setup without help?",
+    },
+
+    {
+      id: "today",
+      group: "Main app",
+      name: "Today",
+      title: "Re:Align — Today",
+      html: () =>
+        shell(
+          "Today",
+          `<div class="row" style="justify-content:space-between;align-items:center"><div><h2>Good afternoon, Sophia</h2><p class="sub">Monday · studying for 2 h 14 min</p></div><div class="row"><button class="btn ghost">Pause</button><button class="btn">Start break</button></div></div>
+      <div class="grid2" style="align-items:start">
+        <div class="card center" style="gap:12px">${ring(84)}<span class="pill" style="background:var(--good)">Good posture right now</span><p class="sub">Most common slip today: <b style="color:var(--fg)">head forward</b></p></div>
+        <div class="grid2">
+          <div class="card"><span class="label">Sitting today</span><span class="big">4 h 10 <span class="unit">min</span></span></div>
+          <div class="card"><span class="label">Good posture</span><span class="big">78<span class="unit">%</span></span></div>
+          <div class="card"><span class="label">Breaks taken</span><span class="big">3 <span class="unit">of 5</span></span></div>
+          <div class="card"><span class="label">Eye rests</span><span class="big">7</span></div>
+          <div class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><span class="label">Water</span><span class="mono">1.25 / 2.0 L</span></div><div class="bar"><i style="width:62%"></i></div><button class="btn ghost" style="justify-self:start">+ 250 ml</button></div>
+        </div>
+      </div>
+      <div class="card"><span class="label">Today's posture timeline</span>${timeline()}</div>
+      <div class="card" style="background:var(--tint);border-color:transparent"><span class="label" style="color:var(--on-tint)">Tip for you</span><p style="color:var(--on-tint)">Your head drifts forward after about 90 minutes. Try 50-minute study blocks this week.</p></div>`,
+        ),
+      notes: [
+        "Live score updates while the window is open. The app keeps working from the tray when closed.",
+        "Streak 🔥 and the weekly card live under History.",
+      ],
+      ask: "Which numbers here would you actually look at? Which would you remove?",
+    },
+
+    {
+      id: "history",
+      group: "Main app",
+      name: "History",
+      title: "Re:Align — History",
+      html: () =>
+        shell(
+          "History",
+          `<div class="row" style="justify-content:space-between;align-items:center"><h2>History</h2><div class="seg"><span>Day</span><span class="on">Week</span><span>Month</span></div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><span class="label">Good posture, % of sitting time</span><span class="chip">+9 pts vs last week</span></div>${weekChart()}</div>
+      <div class="grid3">
+        <div class="card"><span class="label">Streak</span><span class="big">🔥 6 <span class="unit">days</span></span></div>
+        <div class="card"><span class="label">Top issue</span><span class="big" style="font-size:20px">Head forward</span><span class="sub">41% of slips</span></div>
+        <div class="card"><span class="label">Reminders done</span><span class="big">82<span class="unit">%</span></span></div>
+      </div>
+      <div class="card row" style="justify-content:space-between;align-items:center"><div><span class="label">Weekly summary</span><p>Your best week yet. Share the card?</p></div><button class="btn line">Export as image</button></div>`,
+        ),
+      notes: [
+        "Week view shown. Day view is the timeline, and month view is a calendar heatmap.",
+        "The weekly card can be shared as an image (for the social job-to-be-done).",
+      ],
+      ask: "Would you share a weekly card like this? Where: TikTok, IG stories, group chat?",
+    },
+
+    {
+      id: "reminders",
+      group: "Main app",
+      name: "Reminders",
+      title: "Re:Align — Reminders",
+      html: () =>
+        shell(
+          "Reminders",
+          `<h2>Reminders</h2><p class="sub">Every reminder waits while you're fullscreen or presenting.</p>
+      <div class="card">
+        <div class="setting"><span><b>Breaks</b><small>Every 50 min of sitting · 10 min break</small></span><div class="row" style="align-items:center"><span class="seg"><span class="on">50/10</span><span>25/5</span><span>Custom</span></span><span class="toggle on"></span></div></div>
+        <div class="setting"><span><b>Eye rest (20-20-20)</b><small>Every 20 min, look about 6 m away for 20 s</small></span><span class="toggle on"></span></div>
+        <div class="setting"><span><b>Stretches</b><small>Suggested during breaks</small></span><span class="toggle on"></span></div>
+        <div class="setting"><span><b>Water</b><small>Only if you haven't logged in 60 min and you're at your desk</small></span><span class="toggle on"></span></div>
+        <div class="setting"><span><b>Quiet hours</b><small>22:00 – 07:00</small></span><span class="toggle"></span></div>
+      </div>`,
+        ),
+      notes: [
+        "Defaults come from the brief: 50/10 breaks and the 20-20-20 rule.",
+        "Snooze, skip and done are all logged, which feeds the recommendations.",
+      ],
+      ask: "Are any of these on by default that you'd switch off straight away?",
+    },
+
+    {
+      id: "stretch",
+      group: "Main app",
+      name: "Stretch player",
+      title: "Re:Align — Stretch",
+      html: () =>
+        shell(
+          "Stretches",
+          `<div class="row" style="justify-content:space-between;align-items:center"><div><h2>Neck release</h2><p class="sub">Move 2 of 4 · 5-min break routine</p></div><button class="btn line">End break</button></div>
+      <div class="grid2"><div class="ph" style="min-height:280px">Looping animation<br>of the stretch</div>
+      <div class="card center" style="gap:12px;align-content:center">${ring(60, "var(--primary)").replace("posture score", "seconds left").replace(">60<", ">18<")}
+        <p>Tilt your right ear toward your right shoulder. Breathe out slowly.</p>
+        <div class="row"><button class="btn ghost">Previous</button><button class="btn">Next move</button></div>
+        <span class="chip"><span class="dot" style="background:var(--good)"></span>Camera sees you doing it</span></div></div>`,
+        ),
+      notes: [
+        "6–10 short stretches: neck, shoulders, wrists, back, eyes.",
+        "Optional camera check confirms the move (Phase 16).",
+      ],
+      ask: "Would you do a 5-minute stretch break, or should breaks default to shorter?",
+    },
+
+    {
+      id: "settings",
+      group: "Main app",
+      name: "Settings",
+      title: "Re:Align — Settings",
+      html: () =>
+        shell(
+          "Settings",
+          `<h2>Settings</h2><div class="grid2" style="align-items:start">
+      <div class="card"><span class="label">Posture</span>
+        <div class="setting"><span>Sensitivity</span><span class="seg"><span>Relaxed</span><span class="on">Balanced</span><span>Strict</span></span></div>
+        <div class="setting"><span>Wait before nudging<small>How long a slouch lasts first</small></span><span class="mono">30 s</span></div>
+        <div class="setting"><span>Recalibrate</span><button class="btn line">Start</button></div></div>
+      <div class="card"><span class="label">Nudges</span>
+        <div class="setting"><span>Tray icon color</span><span class="toggle on"></span></div>
+        <div class="setting"><span>Screen-edge glow</span><span class="toggle on"></span></div>
+        <div class="setting"><span>Quiet toast with a tip</span><span class="toggle on"></span></div>
+        <div class="setting"><span>Soft chime</span><span class="toggle"></span></div></div>
+      <div class="card"><span class="label">Camera</span>
+        <div class="setting"><span>Source</span><span class="seg"><span class="on">Webcam</span><span>Phone</span><span>Both</span></span></div>
+        <div class="setting"><span>Battery saver<small>Lower frame rate when unplugged</small></span><span class="toggle on"></span></div></div>
+      <div class="card"><span class="label">Privacy</span>
+        <div class="setting"><span>Send crash reports</span><span class="toggle"></span></div>
+        <div class="setting"><span>Export my data</span><button class="btn line">Export</button></div></div>
+    </div>`,
+        ),
+      notes: [
+        "Every change applies live, with no restart. 'Reset to defaults' sits at the bottom.",
+        "Nudge steps can be switched on and off one by one.",
+      ],
+      ask: "Is 'Wait before nudging' clear, or would you call it something else?",
+    },
+
+    {
+      id: "account",
+      group: "Main app",
+      name: "Account",
+      title: "Re:Align — Account",
+      html: () =>
+        shell(
+          "Account",
+          `<h2>Account</h2><div class="grid2" style="align-items:start">
+      <div class="card" style="gap:12px"><span class="label">Signed in</span><div class="row" style="align-items:center"><div class="mark" style="width:40px;height:40px;background:var(--sunken)" aria-hidden="true"></div><div><b>Sophia Reyes</b><p class="sub">sophia@example.com · Google</p></div></div>
+        <div class="setting"><span>Sync<small>Settings and history across your PCs</small></span><span class="chip"><span class="dot" style="background:var(--good)"></span>Synced</span></div>
+        <div class="setting"><span>Devices</span><span class="mono">2</span></div>
+        <div class="row"><button class="btn line">Sign out</button><button class="btn line">Delete account…</button></div></div>
+      <div class="card" style="gap:10px"><span class="label">Plan</span><div class="row" style="align-items:center;justify-content:space-between"><span class="big" style="font-size:20px">Premium</span><span class="chip">Everything unlocked</span></div>
+        <p class="sub">Every feature is free in this version.</p><button class="btn ghost" style="justify-self:start" data-go="plans">See plans</button></div>
+    </div>`,
+        ),
+      notes: [
+        "Accounts are optional. The app works fully signed out.",
+        "Example account shown. Delete account removes all cloud data (RA 10173).",
+      ],
+      ask: "Would you sign in for sync, or stay signed out?",
+    },
+
+    {
+      id: "plans",
+      group: "Premium mock",
+      name: "Plans",
+      title: "Re:Align — Plans",
+      html: () =>
+        full(`<div class="demo">Demo mode: no payment is taken and nothing is locked.</div><h2>Choose a plan</h2>
+      <div class="grid4">
+        <div class="card plan"><span class="label">Free</span><span class="price">₱0</span><p class="sub">Posture + reminders</p></div>
+        <div class="card plan pick"><span class="label">Student monthly</span><span class="price">₱99<span class="unit">/mo</span></span><p class="sub">Everything, cancel anytime</p></div>
+        <div class="card plan"><span class="label">Student yearly</span><span class="price">₱899<span class="unit">/yr</span></span><p class="sub">About ₱75 a month</p></div>
+        <div class="card plan"><span class="label">Lifetime</span><span class="price">₱1,499</span><p class="sub">Pay once</p></div>
+      </div>
+      <div class="card" style="gap:12px"><span class="label">Pay with</span><div class="grid3"><div class="method on">GCash</div><div class="method">Maya</div><div class="method">Card</div></div>
+        <p class="sub">Visual only. There are no payment fields and nothing is collected.</p>
+        <button class="btn" style="justify-self:start">Continue (demo)</button></div>`),
+      notes: [
+        "Prices are placeholders, to be checked against the PDF's ₱1.44M Year-1 revenue model.",
+        "Competitors charge about $3.99 (≈₱230) a month, with free use capped at 1 h a day.",
+      ],
+      ask: "What would you honestly pay per month? ₱49, ₱99, ₱149?",
+    },
+
+    {
+      id: "pairing",
+      group: "Connected",
+      name: "Phone pairing",
+      title: "Re:Align — Use your phone",
+      html: () =>
+        full(`<h2>Use your phone as a side camera</h2><p class="sub">A side view catches slouching better than a webcam can.</p>
+      <div class="grid2" style="align-items:center"><div class="card center" style="gap:12px">${qr()}<p class="mono" style="color:var(--muted)">Code expires in 4:38</p></div>
+      <div class="card" style="gap:10px"><div class="setting"><span>1 · Scan with your phone camera</span></div><div class="setting"><span>2 · Allow the camera in the browser</span></div><div class="setting"><span>3 · Prop the phone at your side, at shoulder height</span></div>
+        <span class="chip"><span class="dot" style="background:var(--drifting)"></span>Waiting for phone…</span></div></div>`),
+      notes: [
+        "No app install: the phone opens a web page. Only body points are sent, never video.",
+        "If the phone disconnects, Re:Align quietly switches back to the webcam.",
+      ],
+      ask: "Would you actually prop your phone up while studying?",
+    },
+
+    {
+      id: "tray",
+      group: "Background",
+      name: "Tray menu",
+      title: "Windows taskbar",
+      html: () =>
+        full(`<p class="sub">Right-click the Re:Align icon in the taskbar tray:</p><div class="menu" role="presentation">
+      <div class="hd"><span class="dot" style="background:var(--good)"></span>Good posture · 84</div><hr>
+      <div><span>Open Re:Align</span></div><div><span>Start break</span></div><div><span>Log water</span><span class="mono">250 ml</span></div><hr>
+      <div><span>Pause 15 min</span></div><div><span>Pause 1 hour</span></div><div><span>Pause until tomorrow</span></div><hr><div><span>Quit</span></div></div>
+      <div class="row" style="align-items:center"><span class="label">Tray icon states</span>${[
+        ["good", "Good"],
+        ["drifting", "Drifting"],
+        ["poor", "Poor"],
+        ["muted", "Paused"],
+      ]
+        .map(
+          ([c, n]) =>
+            `<span class="chip"><span class="tray" style="background:none;padding:0"><i style="background:var(--${c})"></i><i style="background:var(--${c})"></i></span>${n}</span>`,
+        )
+        .join("")}</div>`),
+      notes: [
+        "The two tray dots are the logo's colon, colored by state.",
+        "Closing the main window hides it to the tray instead of quitting.",
+      ],
+      ask: "Is anything missing from this menu that you'd reach for daily?",
+    },
+
+    {
+      id: "nudge",
+      group: "Background",
+      name: "Nudge ladder (live)",
+      title: "Your desktop while studying",
+      html: () =>
+        full(`<div class="row" id="nudgeCtl">
+        <button class="btn line" data-step="0">Sitting well</button>
+        <button class="btn line" data-step="1">1 · Tray tint</button>
+        <button class="btn line" data-step="2">2 · Edge glow</button>
+        <button class="btn line" data-step="3">3 · Quiet toast</button>
+        <button class="btn line" data-step="4">4 · Soft chime</button>
+        <button class="btn line" data-step="eye">20-20-20</button>
+      </div>
+      <div class="desk" id="desk">
+        <div class="doc"><b>Thesis_draft_v7.docx</b><div class="ln" style="width:92%"></div><div class="ln" style="width:85%"></div><div class="ln" style="width:96%"></div><div class="ln" style="width:60%"></div><div class="ln" style="width:88%"></div><div class="ln" style="width:74%"></div></div>
+        <div class="glow" id="glow"></div>
+        <div class="eye" id="eye" hidden>👀 Look about 6 m away · <b class="mono">20</b> s</div>
+        <div class="toast" id="toast"><b>Chin back a little 🙂</b><span class="sub">You've been leaning toward the screen for 1 min.</span></div>
+        <div class="taskbar"><span id="chime" hidden>🔔 soft chime</span><span class="tray" id="tray" title="Re:Align"><i></i><i></i></span><span class="mono">14:32</span></div>
+      </div>`),
+      notes: [
+        "Click through the steps. Each step only happens if you're still slouching; fixing your posture fades everything back.",
+        "We never blur, dim or cover your work. Nothing appears while you're fullscreen or presenting.",
+      ],
+      ask: "Is the glow noticeable enough without being annoying? Too strong, too weak, or just right?",
+    },
+  ];
+
+  const picker = document.getElementById("picker");
+  let group = "";
+  for (const [i, s] of SCREENS.entries()) {
+    if (s.group !== group) {
+      group = s.group;
+      picker.insertAdjacentHTML("beforeend", `<div class="group">${group}</div>`);
+    }
+    picker.insertAdjacentHTML(
+      "beforeend",
+      `<button id="pick-${s.id}" data-id="${s.id}"><span>${String(i + 1).padStart(2, "0")}</span>${s.name}</button>`,
+    );
+  }
+
+  function show(id) {
+    const s = SCREENS.find((x) => x.id === id) || SCREENS.find((x) => x.id === "today");
+    document.getElementById("screen").innerHTML = s.html();
+    document.getElementById("wtitle").textContent = s.title;
+    document.getElementById("notes").innerHTML =
+      `<h3>${s.name}</h3><ul>${s.notes.map((n) => `<li>${n}</li>`).join("")}</ul><p class="ask"><b>Feedback:</b> ${s.ask}</p>`;
+    picker
+      .querySelectorAll("button")
+      .forEach((b) => b.setAttribute("aria-current", String(b.dataset.id === s.id)));
+    if (s.id === "nudge") setNudge(0);
+    try {
+      history.replaceState(null, "", "#" + s.id);
+    } catch (e) {}
+  }
+
+  let eyeTimer;
+  function setNudge(step) {
+    const tray = document.querySelectorAll("#tray i"),
+      glow = document.getElementById("glow"),
+      toast = document.getElementById("toast"),
+      chime = document.getElementById("chime"),
+      eye = document.getElementById("eye");
+    if (!glow) return;
+    clearInterval(eyeTimer);
+    eye.hidden = step !== "eye";
+    if (step === "eye") {
+      let n = 20;
+      const b = eye.querySelector("b");
+      b.textContent = n;
+      eyeTimer = setInterval(() => {
+        n = n <= 1 ? 20 : n - 1;
+        b.textContent = n;
+      }, 1000);
+      step = 0;
+    }
+    const color = step === 0 ? "var(--good)" : step >= 3 ? "var(--poor)" : "var(--drifting)";
+    tray.forEach((i) => (i.style.background = color));
+    glow.classList.toggle("on", step >= 2);
+    toast.classList.toggle("on", step >= 3);
+    chime.hidden = step < 4;
+    document
+      .querySelectorAll("#nudgeCtl button")
+      .forEach((b) => b.classList.toggle("ghost", String(b.dataset.step) === String(step)));
+  }
+
+  document.addEventListener("click", (e) => {
+    const pick = e.target.closest("[data-id]");
+    if (pick) show(pick.dataset.id);
+    const go = e.target.closest("[data-go]");
+    if (go) show(go.dataset.go);
+    const st = e.target.closest("[data-step]");
+    if (st) setNudge(st.dataset.step === "eye" ? "eye" : Number(st.dataset.step));
+  });
+
+  show((location.hash || "").slice(1) || "today");
+</script>

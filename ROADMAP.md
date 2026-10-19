@@ -414,9 +414,9 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 4 — UX research, wireframes & design system
 **Goal:** Know what every screen looks like before coding the UI.
-- [ ] Teardown of competitors: install SitApp, Postura, and similar apps, and screenshot onboarding, nudges, pricing, and dashboards. Note what feels disruptive.
-- [ ] Map user flows: first launch → onboarding → calibration → background use → nudge → break → dashboard.
-- [ ] Low-fidelity wireframes in Figma for:
+- [x] Teardown of competitors: install SitApp, Postura, and similar apps, and screenshot onboarding, nudges, pricing, and dashboards. Note what feels disruptive. → [docs/design/competitor-teardown.md](docs/design/competitor-teardown.md) (from public listings, not installs)
+- [x] Map user flows: first launch → onboarding → calibration → background use → nudge → break → dashboard. → [docs/design/user-flows.md](docs/design/user-flows.md)
+- [x] Low-fidelity wireframes in Figma for: → clickable HTML instead of Figma: [docs/design/wireframes.html](docs/design/wireframes.html), published privately at https://claude.ai/artifact/BfFDUsTFgR3nwN2ipQEFHY (Live view is part of Today)
   - Onboarding
   - Calibration
   - Live view
@@ -429,11 +429,11 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
   - Pairing
   - Pricing mock
   - Tray menu
-- [ ] Brand basics: logo, color palette (calm, Gen-Z friendly), typography, and an icon set (Lucide).
-- [ ] Design tokens (colors, radii, spacing) in `packages/ui`, for light and dark.
-- [ ] Define the nudge ladder's visual language: glow color, intensity, and timing.
-- [ ] Copy tone guide: supportive, never nagging. For example: "Sit tall, Sophia ✨", not "BAD POSTURE".
-- [ ] Show the wireframes to 3 interviewees for quick feedback.
+- [x] Brand basics: logo, color palette (calm, Gen-Z friendly), typography, and an icon set (Lucide). → [docs/design/brand.md](docs/design/brand.md); colon logo in `docs/design/logo/`; app icons regenerated
+- [x] Design tokens (colors, radii, spacing) in `packages/ui`, for light and dark. → `packages/ui/src/theme.css` (WCAG-checked) + Plus Jakarta Sans bundled offline
+- [x] Define the nudge ladder's visual language: glow color, intensity, and timing. → brand.md §6 + live demo in the wireframes
+- [x] Copy tone guide: supportive, never nagging. For example: "Sit tall, Sophia ✨", not "BAD POSTURE". → brand.md §7
+- [ ] Show the wireframes to 3 interviewees for quick feedback. → **you**: share the artifact link (each screen ends with a feedback question)
 
 **Done when:** wireframes for all v1 screens are approved, and the tokens are in code.
 

@@ -12,6 +12,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - pnpm monorepo: `apps/desktop`, `apps/companion`, `packages/posture-core`, `packages/shared-types`, `packages/ui` (Phase 3).
 - Strict shared TypeScript config, ESLint, Prettier, Vitest, `cargo fmt`/`clippy`/`test`, and GitHub Actions CI (Phase 3).
 - Tailwind CSS v4 and shadcn/ui (Button, Card) in the desktop app (Phase 3).
+- Design system: competitor teardown, user flows, brand guide, clickable wireframes (`docs/design/`) (Phase 4).
+- Brand theme tokens (Align Teal, Glow Amber, Soft Coral; light and dark) and the Plus Jakarta Sans font, bundled offline (Phase 4).
 
 ### Changed
 - Rust crate renamed from `desktop` to `realign` (binary is now `realign.exe`).
+- App icon replaced with the Re:Align colon mark (Phase 4).
