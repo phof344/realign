@@ -777,16 +777,16 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 28 — Supabase backend & schema
 **Goal:** The cloud side of local-first sync.
-- [x] Create a Supabase project, choosing the region closest to the Philippines (Singapore). → **decision: reuse the existing project `itapon-dev`** (Tokyo, ap-northeast-1; shared with the Itapon app, which lives in `public`)
-- [x] SQL migrations in `supabase/` that mirror the synced tables from §6. → `supabase/migrations/`: the 10 synced tables in their own **`realign` schema** with `user_id`, `updated_at`, `server_updated_at`, `deleted_at` and `device_id`; applied with `pnpm db:apply` and recorded in `realign.schema_migrations` (never `supabase db push`, which would touch Itapon's history)
-- [x] **Row Level Security** on every table: `user_id = auth.uid()`. → select / insert / update / delete policies for `authenticated` only; `anon` has no access; the owner can't be changed; a last-write-wins trigger ignores updates older than the stored row
-- [x] Indexes on `(user_id, updated_at)` for incremental pulls. → on `(user_id, server_updated_at)` instead (server clock, set by a trigger), so a PC with a wrong clock can't hide changes; plus time indexes on the big tables
-- [x] ~~Separate dev and prod projects~~ → **decision: one project for both**. Supabase CLI as a dev dependency: `pnpm db:new / db:apply:dry / db:apply`; no local stack
-- [ ] Tests that RLS blocks cross-user access. → **deferred (tests skipped)**; manual checks in `docs/supabase.md`
+- [ ] Create a Supabase project, choosing the region closest to the Philippines (Singapore). → **yours**: steps in `docs/supabase.md`
+- [x] SQL migrations in `supabase/` that mirror the synced tables from §6. → `supabase/migrations/20261019120000_initial_schema.sql`: the 10 synced tables with `user_id`, `updated_at`, `server_updated_at`, `deleted_at`, `device_id`; the SQL was checked with the Postgres parser (libpg_query)
+- [x] **Row Level Security** on every table: `user_id = auth.uid()`. → select / insert / update / delete policies for `authenticated` only; `anon` has no access; owner can't be changed; a last-write-wins trigger ignores updates older than the stored row
+- [x] Indexes on `(user_id, updated_at)` for incremental pulls. → on `(user_id, server_updated_at)` instead (server clock, set by trigger), so a PC with a wrong clock can't hide changes; plus time indexes on the big tables
+- [x] ~~Separate dev and prod projects~~ → **decision: one project for both** (simpler, free tier). Supabase CLI added as a dev dependency with `pnpm db:link / db:push:dry / db:push / db:new`; no local stack
+- [ ] Tests that RLS blocks cross-user access. → **deferred (tests skipped)**; manual RLS checks in `docs/supabase.md`
 
 **Done when:** the schema is deployed and RLS is verified by tests.
 
-> ⚠️ **Status:** deployed to itapon-dev on 2026-10-19. A read-only check showed 10 tables with RLS, 40 policies and 20 triggers, anon locked out, and Itapon's tables and migrations unchanged. **Waiting on you:** add `realign` to the exposed schemas (Project Settings › Data API) before Phase 30. **Note:** both apps share one sign-in pool. **Not verified:** cross-user RLS tests (deferred).
+> ⚠️ **Status:** schema, RLS and CLI scripts are written; lint and format checks pass. **Waiting on you:** create the project (Singapore), link it and run `pnpm db:push`. **Not verified:** the migration hasn't run against a real database, and RLS tests are deferred. With one project, every push hits real data: dry-run first.
 
 #### Phase 29 — Authentication in desktop
 **Goal:** Sign in from a desktop app securely.
