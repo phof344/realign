@@ -14,6 +14,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Tailwind CSS v4 and shadcn/ui (Button, Card) in the desktop app (Phase 3).
 - Design system: competitor teardown, user flows, brand guide, clickable wireframes (`docs/design/`) (Phase 4).
 - Brand theme tokens (Align Teal, Glow Amber, Soft Coral; light and dark) and the Plus Jakarta Sans font, bundled offline (Phase 4).
+- Camera pipeline: camera service with device memory, default fallback, error handling, busy-retry and unplug recovery; throttled frame grabber (15/5 fps); camera debug page (Phase 5).
+- The app grants itself camera access for its own pages, so WebView2 no longer shows a browser-style prompt (Phase 5).
 
 ### Changed
 - Rust crate renamed from `desktop` to `realign` (binary is now `realign.exe`).

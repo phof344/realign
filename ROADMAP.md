@@ -443,12 +443,13 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 5 — Camera pipeline
 **Goal:** Reliable camera access that's easy on resources.
-- [ ] A `CameraService` that lists devices, selects one, starts and stops, and handles a device being unplugged.
-- [ ] Remember the chosen device; fall back to the default.
-- [ ] Throttle frame grabbing to a configurable fps (background vs foreground).
-- [ ] Handle errors: permission denied, camera in use by another app (Zoom/Meet), no camera.
-- [ ] Release the camera immediately on pause, and show the state in the tray.
-- [ ] Add a debug page with the raw preview, fps counter, and device picker.
+- [x] A `CameraService` that lists devices, selects one, starts and stops, and handles a device being unplugged. → `apps/desktop/src/camera/`; unplug recovery covered by unit tests (the built-in webcam can't be physically unplugged)
+- [x] Remember the chosen device; fall back to the default.
+- [x] Throttle frame grabbing to a configurable fps (background vs foreground). → `FrameTicker`: 15 / 5 fps, measured 15/15 and 5/5 in the real app
+- [x] Handle errors: permission denied, camera in use by another app (Zoom/Meet), no camera. → plus auto-retry every 5 s while busy
+- [x] Release the camera immediately on pause, and show the state in the tray. → release verified; **tray display moves to Phase 12** (no tray yet)
+- [x] Add a debug page with the raw preview, fps counter, and device picker. → `src/pages/CameraDebug.tsx` (the app opens on it until Phase 12)
+- [x] (from Phase 2) Grant the camera in Rust for our own pages instead of WebView2's browser prompt. → `src-tauri/src/permissions.rs`; verified with a fresh WebView2 profile: no prompt
 
 **Done when:** you can start and stop the camera, switch devices, and recover from an unplug without restarting the app.
 
