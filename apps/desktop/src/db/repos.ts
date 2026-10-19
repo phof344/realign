@@ -121,6 +121,78 @@ export const calibrationsRepo = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// sessions
+// ---------------------------------------------------------------------------------------------
+
+/** Stats written to a session row (see posture-core SessionStats). */
+export interface SessionRowStats {
+  activeMs: number;
+  awayMs: number;
+  goodMs: number;
+  driftingMs: number;
+  poorMs: number;
+  avgScore: number | null;
+}
+
+const minutes = (ms: number) => Math.round(ms / 60_000);
+const seconds = (ms: number) => Math.round(ms / 1000);
+
+export const sessionsRepo = {
+  async start(id: string, startedAt: number): Promise<void> {
+    const ts = nowIso(startedAt);
+    await db().execute(
+      `INSERT INTO sessions (id, started_at, last_seen_at, updated_at, device_id)
+       VALUES ($1, $2, $2, $3, $4)`,
+      [id, ts, nowIso(), deviceId()],
+    );
+  },
+
+  /** Heartbeat: running totals + "still alive at" (used to close it after a crash). */
+  async update(id: string, s: SessionRowStats, seenAt = Date.now()): Promise<void> {
+    await db().execute(
+      `UPDATE sessions SET active_minutes = $2, away_minutes = $3, avg_score = $4,
+         good_s = $5, drifting_s = $6, poor_s = $7, last_seen_at = $8, updated_at = $9
+       WHERE id = $1`,
+      [
+        id,
+        minutes(s.activeMs),
+        minutes(s.awayMs),
+        s.avgScore,
+        seconds(s.goodMs),
+        seconds(s.driftingMs),
+        seconds(s.poorMs),
+        nowIso(seenAt),
+        nowIso(),
+      ],
+    );
+  },
+
+  async end(id: string, s: SessionRowStats, endedAt: number): Promise<void> {
+    await this.update(id, s, endedAt);
+    await db().execute("UPDATE sessions SET ended_at = $2 WHERE id = $1", [id, nowIso(endedAt)]);
+  },
+
+  /**
+   * Sessions left open by a crash, a forced shutdown or a dead battery: close them at their
+   * last heartbeat. Returns how many were closed.
+   */
+  async closeOrphans(): Promise<number> {
+    const open = await db().select<{ n: number }[]>(
+      "SELECT COUNT(*) AS n FROM sessions WHERE ended_at IS NULL AND deleted_at IS NULL",
+    );
+    const n = open[0]?.n ?? 0;
+    if (n) {
+      await db().execute(
+        `UPDATE sessions SET ended_at = COALESCE(last_seen_at, started_at), updated_at = $1
+         WHERE ended_at IS NULL AND deleted_at IS NULL`,
+        [nowIso()],
+      );
+    }
+    return n;
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
 // water_log
 // ---------------------------------------------------------------------------------------------
 

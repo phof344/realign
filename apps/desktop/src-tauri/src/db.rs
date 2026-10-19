@@ -12,12 +12,20 @@ const DB_FILE: &str = "realign.db";
 const BACKUPS_KEPT: usize = 3;
 
 pub fn migrations() -> Vec<Migration> {
-    vec![Migration {
-        version: 1,
-        description: "initial schema",
-        sql: include_str!("../migrations/0001_initial.sql"),
-        kind: MigrationKind::Up,
-    }]
+    vec![
+        Migration {
+            version: 1,
+            description: "initial schema",
+            sql: include_str!("../migrations/0001_initial.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "session stats and heartbeat",
+            sql: include_str!("../migrations/0002_session_stats.sql"),
+            kind: MigrationKind::Up,
+        },
+    ]
 }
 
 /// Copy the database before this app version opens it (and runs any new migrations).

@@ -3,7 +3,7 @@ import { postureMonitor } from "@/posture/posture-monitor";
 import { hydrateAppStore } from "@/store/app-store";
 import { openDatabase } from "./client";
 import { importLegacyLocalStorage } from "./import-legacy";
-import { devicesRepo, postureRepo } from "./repos";
+import { devicesRepo, postureRepo, sessionsRepo } from "./repos";
 
 /**
  * Open the database and load everything the UI needs, before the first render.
@@ -12,6 +12,8 @@ import { devicesRepo, postureRepo } from "./repos";
 export async function initDatabase(): Promise<void> {
   await openDatabase(); // runs pending migrations (Rust backed the file up first)
   await devicesRepo.touch();
+  // Sessions left open by a crash or power loss end at their last heartbeat.
+  await sessionsRepo.closeOrphans();
   await importLegacyLocalStorage();
   await Promise.all([calibrationStore.hydrate(), postureMonitor.hydrate(), hydrateAppStore()]);
 

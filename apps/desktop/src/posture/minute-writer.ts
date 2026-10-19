@@ -1,14 +1,14 @@
 import { MinuteAggregator, type MinuteRecord } from "@realign/posture-core";
 import { postureRepo } from "@/db/repos";
 import { postureMonitor } from "./posture-monitor";
+import { currentSessionId } from "./session-writer";
 
 let started = false;
 
 function save(r: MinuteRecord | null): void {
   if (!r) return;
-  // Sessions arrive in Phase 14; until then minutes aren't linked to one.
   postureRepo
-    .insertMinute({ ...r, sessionId: null })
+    .insertMinute({ ...r, sessionId: currentSessionId() })
     .catch((e: unknown) => console.error("Saving posture minute failed", e));
 }
 

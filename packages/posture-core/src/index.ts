@@ -50,3 +50,11 @@ export {
   type PresenceSnapshot,
 } from "./presence";
 export { MinuteAggregator, type MinuteRecord } from "./minutes";
+export {
+  DEFAULT_SESSION,
+  SessionTracker,
+  type SessionEvent,
+  type SessionInput,
+  type SessionOptions,
+  type SessionStats,
+} from "./sessions";

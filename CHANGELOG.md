@@ -24,6 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Presence: away after 10 s out of view, steady return after 2 s, a sitting timer that pauses while away, 5-minute absences count as breaks, 2 fps while away; monitoring pauses with "Paused — camera in use / off" and resumes on its own; presence card on the debug page (Phase 10).
 - App shell: tray icon coloured by posture state with quick actions (open, break, water, pause 15 min / 1 h / until tomorrow, resume, quit), close-to-tray, single instance, start at login (hidden in the tray), sidebar navigation with routing, system/light/dark theme, Zustand app store; background frame rate while hidden (Phase 12).
 - Local SQLite database: every §6 table with UUID v7 ids and sync columns, versioned migrations with a backup before each new version, typed repositories, one row per monitored minute, 12-month retention with daily roll-ups; loading screen while it opens (Phase 13).
+- Study sessions: start when you sit down, end after 30 minutes away or paused (back-dated to when you left) or on quit; active and away time, time in each state and average score, saved every minute; sessions left open by a crash are closed at their last heartbeat; posture minutes linked to their session (Phase 14).
 
 ### Changed
 - Calibrations, posture settings, theme and water are stored in SQLite instead of localStorage; existing data is imported once (Phase 13).

@@ -5,6 +5,7 @@ import { getCameraService } from "@/camera/use-camera";
 import { getPoseEngine } from "@/pose/use-pose";
 import { calibrationStore } from "@/posture/calibration-store";
 import { startMinuteWriter } from "@/posture/minute-writer";
+import { startSessionWriter } from "@/posture/session-writer";
 import { PAUSE_MESSAGES, postureMonitor, type MonitorState } from "@/posture/posture-monitor";
 import { useAppStore, type AppState, type Theme } from "./app-store";
 
@@ -58,7 +59,9 @@ export function startAppController(): void {
   const store = useAppStore;
 
   postureMonitor.start();
+  // Minute writer first: on quit, the last partial minute is saved before the session closes.
   startMinuteWriter();
+  startSessionWriter();
 
   // ---- manual pause ----
   let resumeTimer: ReturnType<typeof setTimeout> | null = null;

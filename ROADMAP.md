@@ -566,12 +566,14 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 14 — Session tracking
 **Goal:** Model study sessions accurately.
-- [ ] Start a session automatically when you sit down, and end it after a long absence or when you quit.
-- [ ] Track active minutes, away minutes, average score, and the time spent in each state.
-- [ ] Count continuous sitting time, which drives the break reminders.
-- [ ] Handle sleep/wake and crashes: close orphaned sessions on the next launch.
+- [x] Start a session automatically when you sit down, and end it after a long absence or when you quit. → `posture-core/sessions.ts`; "long absence" = 30 min away or paused, back-dated to when you left
+- [x] Track active minutes, away minutes, average score, and the time spent in each state. → `sessions` row updated every minute; minute rows linked to their session
+- [x] Count continuous sitting time, which drives the break reminders. → already tracked by the Phase 10 presence tracker (`presence.sittingMs`)
+- [x] Handle sleep/wake and crashes: close orphaned sessions on the next launch. → heartbeat every minute; orphans close at their last heartbeat; a 30-min frame gap (sleep) ends the session
 
 **Done when:** a day of real use produces correct, sensible session records.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass; migration 2 adds the session columns. **Not verified (tests skipped):** a day of real use.
 
 #### Phase 15 — Nudge system & focus awareness
 **Goal:** The core differentiator: feedback that **never breaks your flow**.

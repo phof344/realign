@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PAUSE_MESSAGES, usePostureMonitor } from "@/posture/posture-monitor";
 import { usePose } from "@/pose/use-pose";
+import { useSession } from "@/posture/session-writer";
 import { cn } from "@/lib/utils";
 
 function useNow(): number {
@@ -23,6 +24,7 @@ function minutes(ms: number): string {
 export default function PresencePanel() {
   const { presence, pauseReason, monitor } = usePostureMonitor();
   const { state: pose } = usePose();
+  const session = useSession().current;
   const now = useNow();
 
   useEffect(() => monitor.start(), [monitor]);
@@ -82,6 +84,24 @@ export default function PresencePanel() {
             <dd className="text-lg font-bold tabular-nums">{pose.fps} fps</dd>
           </div>
         </dl>
+        <p className="mt-4 border-t pt-3 text-sm" data-testid="session-line">
+          <span className="font-semibold">Session: </span>
+          {session ? (
+            <span className="text-muted-foreground tabular-nums">
+              since{" "}
+              {new Date(session.startedAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}{" "}
+              · active {minutes(session.activeMs)} · away {minutes(session.awayMs)}
+              {session.avgScore !== null && ` · avg score ${Math.round(session.avgScore)}`}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">
+              No session. One starts when you sit down and ends after 30 min away.
+            </span>
+          )}
+        </p>
       </CardContent>
     </Card>
   );
