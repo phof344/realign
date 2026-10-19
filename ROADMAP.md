@@ -379,7 +379,7 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 - [x] Confirm the WebView2 runtime is installed (it is by default on Windows 11). → v155
 - [x] Install the Tauri CLI v2. → per-project `@tauri-apps/cli` dev dependency (run with `pnpm tauri`)
 - [x] Set up VS Code with the rust-analyzer, Tauri, ESLint, Prettier, and Tailwind extensions. → recommendations in `.vscode/extensions.json`
-- [ ] Install Git and create a GitHub repo (private for now). → local repo initialized on `main`; **GitHub repo not created yet**
+- [x] Install Git and create a GitHub repo (private for now). → [alchemistUser/realign](https://github.com/alchemistUser/realign) (private)
 - [x] Run `pnpm create tauri-app` → hello-world builds and runs. → scaffolded straight into `apps/desktop` (the Phase 3 layout)
 
 **Done when:** a blank Tauri + React app opens a window from `pnpm tauri dev`.
