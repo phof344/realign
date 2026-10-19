@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Re:Align glow</title>
+    <style>
+      /* Nudge step 2 (docs/design/brand.md §6): soft amber glow at the screen edges. */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+      }
+      .glow {
+        --alpha: 0.55;
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 60px 18px rgb(245 169 57 / var(--alpha));
+        opacity: 0;
+        transition: opacity 600ms ease-out;
+      }
+      .glow.on {
+        animation: breathe 3s ease-in-out infinite;
+      }
+      .glow.off {
+        transition-duration: 800ms;
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          opacity: 0.35;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .glow.on {
+          animation: none;
+          opacity: 0.4;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow" id="glow"></div>
+    <script type="module" src="/src/overlay.ts"></script>
+  </body>
+</html>

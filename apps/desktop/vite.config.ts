@@ -14,6 +14,10 @@ export default defineConfig({
   },
   // The pose worker is an ES module worker (MediaPipe's module WASM loader needs import()).
   worker: { format: "es" },
+  // Two pages: the app, and the transparent nudge-glow overlay window.
+  build: {
+    rollupOptions: { input: { main: "index.html", overlay: "overlay.html" } },
+  },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   // 1. prevent Vite from obscuring rust errors

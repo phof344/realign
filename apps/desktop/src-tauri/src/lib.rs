@@ -1,4 +1,5 @@
 mod db;
+mod overlay;
 mod permissions;
 mod tray;
 mod window;
@@ -16,6 +17,7 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_sql::Builder::new()
                 .add_migrations(db::DB_URL, db::migrations())
@@ -29,6 +31,7 @@ pub fn run() {
                 eprintln!("database backup failed: {e}");
             }
             tray::setup(app.handle())?;
+            overlay::setup(app.handle())?;
             // Launched at login: start quietly in the tray.
             if std::env::args().any(|a| a == window::AUTOSTART_ARG) {
                 window::hide_main(app.handle());
@@ -37,6 +40,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             tray::set_tray_state,
+            overlay::set_glow,
+            overlay::focus_state,
             window::is_window_visible
         ])
         .run(tauri::generate_context!())

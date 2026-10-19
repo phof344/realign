@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { PostureState } from "@realign/shared-types";
 import { getCameraService } from "@/camera/use-camera";
+import { nudgeManager } from "@/nudges/nudge-manager";
 import { getPoseEngine } from "@/pose/use-pose";
 import { calibrationStore } from "@/posture/calibration-store";
 import { startMinuteWriter } from "@/posture/minute-writer";
@@ -62,6 +63,7 @@ export function startAppController(): void {
   // Minute writer first: on quit, the last partial minute is saved before the session closes.
   startMinuteWriter();
   startSessionWriter();
+  nudgeManager.start();
 
   // ---- manual pause ----
   let resumeTimer: ReturnType<typeof setTimeout> | null = null;

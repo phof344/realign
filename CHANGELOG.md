@@ -25,6 +25,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - App shell: tray icon coloured by posture state with quick actions (open, break, water, pause 15 min / 1 h / until tomorrow, resume, quit), close-to-tray, single instance, start at login (hidden in the tray), sidebar navigation with routing, system/light/dark theme, Zustand app store; background frame rate while hidden (Phase 12).
 - Local SQLite database: every §6 table with UUID v7 ids and sync columns, versioned migrations with a backup before each new version, typed repositories, one row per monitored minute, 12-month retention with daily roll-ups; loading screen while it opens (Phase 13).
 - Study sessions: start when you sit down, end after 30 minutes away or paused (back-dated to when you left) or on quit; active and away time, time in each state and average score, saved every minute; sessions left open by a crash are closed at their last heartbeat; posture minutes linked to their session (Phase 14).
+- Nudges: gentle escalation from tray colour to a click-through screen-edge glow (+20 s), a quiet toast with a tip (+40 s) and an optional soft chime (+60 s); fixed posture fades it out with a cooldown; muted during fullscreen, presentations, Do Not Disturb, a locked PC and quiet hours; Focus mode (glow only); occasional "Nice!" praise; outcomes logged; Nudges settings with glow preview (Phase 15).
 
 ### Changed
 - Calibrations, posture settings, theme and water are stored in SQLite instead of localStorage; existing data is imported once (Phase 13).

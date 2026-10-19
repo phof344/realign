@@ -193,6 +193,23 @@ export const sessionsRepo = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// reminders_log (append-only)
+// ---------------------------------------------------------------------------------------------
+
+export type ReminderType = "break" | "eye" | "stretch" | "water" | "nudge";
+export type ReminderAction = "done" | "snoozed" | "dismissed" | "fixed" | "ignored";
+
+export const remindersRepo = {
+  async log(type: ReminderType, firedAt: number, action: ReminderAction | null): Promise<void> {
+    await db().execute(
+      `INSERT INTO reminders_log (id, type, fired_at, action, updated_at, device_id)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [uuidv7(firedAt), type, nowIso(firedAt), action, nowIso(), deviceId()],
+    );
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
 // water_log
 // ---------------------------------------------------------------------------------------------
 

@@ -1,3 +1,4 @@
+import { nudgeManager } from "@/nudges/nudge-manager";
 import { calibrationStore } from "@/posture/calibration-store";
 import { postureMonitor } from "@/posture/posture-monitor";
 import { hydrateAppStore } from "@/store/app-store";
@@ -15,7 +16,12 @@ export async function initDatabase(): Promise<void> {
   // Sessions left open by a crash or power loss end at their last heartbeat.
   await sessionsRepo.closeOrphans();
   await importLegacyLocalStorage();
-  await Promise.all([calibrationStore.hydrate(), postureMonitor.hydrate(), hydrateAppStore()]);
+  await Promise.all([
+    calibrationStore.hydrate(),
+    postureMonitor.hydrate(),
+    nudgeManager.hydrate(),
+    hydrateAppStore(),
+  ]);
 
   setTimeout(() => {
     postureRepo

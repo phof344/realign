@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
-import type { Sensitivity } from "@realign/posture-core";
+import type { FocusState, GlowIntensity, Sensitivity } from "@realign/posture-core";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useNudges } from "@/nudges/nudge-manager";
 import { usePostureMonitor } from "@/posture/posture-monitor";
 import { useAppStore, type Theme } from "@/store/app-store";
 import { cn } from "@/lib/utils";
@@ -60,6 +62,111 @@ function Row({
 }
 
 /** Settings available so far. The full settings screen is Phase 18. */
+const FOCUS_TEXT: Record<FocusState, string> = {
+  ok: "Nudges can show right now.",
+  fullscreen: "Muted: a fullscreen app is open.",
+  presentation: "Muted: you're presenting.",
+  dnd: "Muted: Windows Do Not Disturb is on.",
+  locked: "Muted: your PC is locked.",
+};
+
+function Toggle({
+  id,
+  checked,
+  onChange,
+}: {
+  id: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <input
+      id={id}
+      type="checkbox"
+      className="size-4 accent-primary"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+    />
+  );
+}
+
+function NudgeSettingsCard() {
+  const { settings: s, focus, nudges } = useNudges();
+  const set = nudges.updateSettings.bind(nudges);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Nudges</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="pb-2 text-xs text-muted-foreground" data-testid="nudge-focus">
+          {FOCUS_TEXT[focus]} The tray icon always shows your posture colour.
+        </p>
+        <Row title="Screen-edge glow" hint="After 20 s of poor posture. Never covers your work.">
+          <div className="flex items-center gap-3">
+            <Button size="sm" variant="outline" onClick={() => nudges.previewGlow()}>
+              Preview glow
+            </Button>
+            <Toggle id="nudge-glow" checked={s.glow} onChange={(glow) => set({ glow })} />
+          </div>
+        </Row>
+        <Row title="Glow strength">
+          <Segmented<GlowIntensity>
+            label="Glow strength"
+            value={s.intensity}
+            options={["soft", "medium", "strong"]}
+            onChange={(intensity) => set({ intensity })}
+          />
+        </Row>
+        <Row title="Quiet toast with a tip" hint="After 40 s, at most one every 5 minutes.">
+          <div className="flex items-center gap-3">
+            <Button size="sm" variant="outline" onClick={() => void nudges.testToast()}>
+              Send a test
+            </Button>
+            <Toggle id="nudge-toast" checked={s.toast} onChange={(toast) => set({ toast })} />
+          </div>
+        </Row>
+        <Row title="Soft chime" hint="After 60 s. Off by default.">
+          <Toggle id="nudge-chime" checked={s.chime} onChange={(chime) => set({ chime })} />
+        </Row>
+        <Row title="Focus mode" hint="Glow only: no toasts or sound.">
+          <Toggle
+            id="nudge-focus-mode"
+            checked={s.focusMode}
+            onChange={(focusMode) => set({ focusMode })}
+          />
+        </Row>
+        <Row title="Quiet hours" hint="Tray colour only during these hours.">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <input
+              id="quiet-start"
+              type="time"
+              className="h-8 rounded-md border bg-card px-2"
+              value={s.quietHours.start}
+              disabled={!s.quietHours.enabled}
+              onChange={(e) => set({ quietHours: { ...s.quietHours, start: e.target.value } })}
+            />
+            <span className="text-muted-foreground">to</span>
+            <input
+              id="quiet-end"
+              type="time"
+              className="h-8 rounded-md border bg-card px-2"
+              value={s.quietHours.end}
+              disabled={!s.quietHours.enabled}
+              onChange={(e) => set({ quietHours: { ...s.quietHours, end: e.target.value } })}
+            />
+            <Toggle
+              id="quiet-enabled"
+              checked={s.quietHours.enabled}
+              onChange={(enabled) => set({ quietHours: { ...s.quietHours, enabled } })}
+            />
+          </div>
+        </Row>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Settings() {
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
@@ -149,6 +256,8 @@ export default function Settings() {
           </Row>
         </CardContent>
       </Card>
+
+      <NudgeSettingsCard />
     </main>
   );
 }

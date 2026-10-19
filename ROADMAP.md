@@ -577,19 +577,21 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 15 — Nudge system & focus awareness
 **Goal:** The core differentiator: feedback that **never breaks your flow**.
-- [ ] A `NudgeManager` that turns classifier events into nudges using an escalation ladder:
+- [x] A `NudgeManager` that turns classifier events into nudges using an escalation ladder: → ladder logic in `posture-core/nudges.ts`; `src/nudges/nudge-manager.ts`; overlay created once at startup (`src-tauri/src/overlay.rs`), 1 px shorter than the screen; +20 s glow, +40 s toast, +60 s chime
   1. Tray icon turns amber
   2. Soft screen-edge glow (overlay window, click-through, fades in and out)
   3. A quiet toast with a specific tip ("Chin back a little 🙂")
   4. Optional soft sound (off by default)
-- [ ] Rate limiting: at most one nudge per X minutes, with a cooldown after you fix your posture.
-- [ ] Focus awareness via `SHQueryUserNotificationState`: suppress or downgrade nudges during fullscreen games or video, presentations, and Windows Focus Assist / Do-Not-Disturb.
-- [ ] Quiet hours and a manual "Focus mode" (glow only).
-- [ ] Positive reinforcement: a subtle "Nice! 10 minutes of great posture" every so often.
-- [ ] Log each nudge and how you responded (fixed within N seconds or ignored), for insights later.
-- [ ] Settings: which ladder steps are enabled, and their intensity.
+- [x] Rate limiting: at most one nudge per X minutes, with a cooldown after you fix your posture. → one toast per 5 min; 3-min cooldown (tray only) after a fixed episode
+- [x] Focus awareness via `SHQueryUserNotificationState`: suppress or downgrade nudges during fullscreen games or video, presentations, and Windows Focus Assist / Do-Not-Disturb. → polled every 2 s; anything other than "ok" = tray only (glow hides if it was showing)
+- [x] Quiet hours and a manual "Focus mode" (glow only).
+- [x] Positive reinforcement: a subtle "Nice! 10 minutes of great posture" every so often. → at most once an hour
+- [x] Log each nudge and how you responded (fixed within N seconds or ignored), for insights later. → `reminders_log` type `nudge`: fixed, or ignored if still poor after 3 min
+- [x] Settings: which ladder steps are enabled, and their intensity. → Settings → Nudges, with "Preview glow" and "Send a test"
 
 **Done when:** an alpha tester can slouch for 30 seconds or more and correct it without feeling interrupted, and nothing fires during fullscreen.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. **Not verified (tests skipped):** the glow, toasts and chime in the real app, and suppression during fullscreen. Alpha-tester feel is a Phase 27 check.
 
 #### Phase 16 — Break, eye-rest & stretch reminders
 **Goal:** Cover the full sedentary-health picture.
