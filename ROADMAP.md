@@ -406,7 +406,7 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 - [x] ESLint + Prettier; `cargo fmt` + `clippy` for Rust. → ESLint 10 flat config, Prettier + Tailwind class sorting, clippy `-D warnings`
 - [x] Vitest for TS unit tests and `cargo test` for Rust. → first tests: `posture-core` geometry helpers
 - [x] Tailwind + shadcn/ui in the desktop app. → Tailwind v4; theme tokens in `packages/ui`; Button + Card
-- [ ] GitHub Actions CI on every push: lint, typecheck, test, and a `tauri build` on `windows-latest`. → `.github/workflows/ci.yml` written; **not yet run on GitHub**
+- [x] GitHub Actions CI on every push: lint, typecheck, test, and a `tauri build` on `windows-latest`. → `.github/workflows/ci.yml`; first run green (TS 36 s, Windows build 10 min)
 - [x] Conventional commits and a `CHANGELOG.md`.
 - [x] Root `README.md` with setup steps.
 
