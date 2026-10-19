@@ -4,6 +4,7 @@ import type { PostureState } from "@realign/shared-types";
 import { getCameraService } from "@/camera/use-camera";
 import { nudgeManager } from "@/nudges/nudge-manager";
 import { getPoseEngine } from "@/pose/use-pose";
+import { reminderManager } from "@/reminders/reminder-manager";
 import { calibrationStore } from "@/posture/calibration-store";
 import { startMinuteWriter } from "@/posture/minute-writer";
 import { startSessionWriter } from "@/posture/session-writer";
@@ -64,6 +65,7 @@ export function startAppController(): void {
   startMinuteWriter();
   startSessionWriter();
   nudgeManager.start();
+  reminderManager.start();
 
   // ---- manual pause ----
   let resumeTimer: ReturnType<typeof setTimeout> | null = null;

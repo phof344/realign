@@ -595,14 +595,16 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 16 — Break, eye-rest & stretch reminders
 **Goal:** Cover the full sedentary-health picture.
-- [ ] **Sitting/break reminders:** a configurable interval (default 50/10) with a Pomodoro option. Break time is checked using presence detection (were you actually away?).
-- [ ] **Eye rest:** a 20-20-20 reminder (every 20 min, look 20 ft away for 20 s) with a small 20-second countdown overlay.
-- [ ] **Stretch routines:** 6–10 short guided stretches covering neck, shoulders, wrists, back, and eyes. Each has a looping animation or illustration, a timer, and instructions.
-- [ ] Optional: use the camera to confirm a stretch was done (e.g., arms up detected).
-- [ ] Snooze, skip, and "done" actions, all logged.
-- [ ] Reminders use the same focus-aware suppression as nudges, deferring until fullscreen ends.
+- [x] **Sitting/break reminders:** a configurable interval (default 50/10) with a Pomodoro option. Break time is checked using presence detection (were you actually away?). → `posture-core/reminders.ts`; 50/10, 25/5 or custom; done when you're away 5+ min
+- [x] **Eye rest:** a 20-20-20 reminder (every 20 min, look 20 ft away for 20 s) with a small 20-second countdown overlay. → corner reminder card window that never takes focus (`src-tauri/src/reminder.rs`)
+- [x] **Stretch routines:** 6–10 short guided stretches covering neck, shoulders, wrists, back, and eyes. Each has a looping animation or illustration, a timer, and instructions. → 8 stretches, 3 routines, animated stick figure (`src/stretches/`)
+- [ ] Optional: use the camera to confirm a stretch was done (e.g., arms up detected). → **not done** (optional; post-v1 backlog)
+- [x] Snooze, skip, and "done" actions, all logged. → `reminders_log` (break / eye / stretch)
+- [x] Reminders use the same focus-aware suppression as nudges, deferring until fullscreen ends. → also quiet hours and pauses
 
 **Done when:** all three reminder types fire on schedule, respect focus mode, and log your responses.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. **Not verified (tests skipped):** reminders firing on schedule in the real app, the corner card not stealing focus, and deferral during fullscreen.
 
 #### Phase 17 — Hydration tracking
 **Goal:** Cover the hydration job-to-be-done in a lightweight way.

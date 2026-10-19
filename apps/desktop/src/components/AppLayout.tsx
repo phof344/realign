@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePostureMonitor } from "@/posture/posture-monitor";
@@ -83,6 +84,12 @@ function RecalibrateBanner() {
 export default function AppLayout() {
   const navigate = useNavigate();
   const breakRequestedAt = useAppStore((s) => s.breakRequestedAt);
+
+  // Rust asks for a page (e.g. the reminder card's "Start stretch").
+  useEffect(() => {
+    const off = listen<string>("navigate", ({ payload }) => navigate(payload));
+    return () => void off.then((f) => f());
+  }, [navigate]);
 
   // "Start break" in the tray opens the stretches page.
   useEffect(() => {

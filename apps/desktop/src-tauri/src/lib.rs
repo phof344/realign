@@ -1,6 +1,7 @@
 mod db;
 mod overlay;
 mod permissions;
+mod reminder;
 mod tray;
 mod window;
 
@@ -32,6 +33,7 @@ pub fn run() {
             }
             tray::setup(app.handle())?;
             overlay::setup(app.handle())?;
+            reminder::setup(app.handle())?;
             // Launched at login: start quietly in the tray.
             if std::env::args().any(|a| a == window::AUTOSTART_ARG) {
                 window::hide_main(app.handle());
@@ -42,6 +44,9 @@ pub fn run() {
             tray::set_tray_state,
             overlay::set_glow,
             overlay::focus_state,
+            reminder::show_reminder,
+            reminder::hide_reminder,
+            reminder::open_main,
             window::is_window_visible
         ])
         .run(tauri::generate_context!())

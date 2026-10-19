@@ -6,7 +6,9 @@ import { startAppController } from "@/store/app-controller";
 import CameraDebug from "@/pages/CameraDebug";
 import Calibrations from "@/pages/Calibrations";
 import ComingSoon from "@/pages/ComingSoon";
+import Reminders from "@/pages/Reminders";
 import Settings from "@/pages/Settings";
+import Stretches from "@/pages/Stretches";
 import Today from "@/pages/Today";
 
 /** `/calibrations?new=1` opens straight into the wizard (from the recalibrate banner). */
@@ -14,6 +16,12 @@ function CalibrationsRoute() {
   const { search, key } = useLocation();
   const startWizard = new URLSearchParams(search).has("new");
   return <Calibrations key={key} startWizard={startWizard} />;
+}
+
+/** Remount on each navigation so `?start=quick` from a break reminder always starts a routine. */
+function StretchesRoute() {
+  const { key } = useLocation();
+  return <Stretches key={key} />;
 }
 
 function Home() {
@@ -39,22 +47,8 @@ export default function App() {
               </ComingSoon>
             }
           />
-          <Route
-            path="reminders"
-            element={
-              <ComingSoon title="Reminders" phase="Phase 16">
-                Break, 20-20-20 eye-rest, stretch and water reminders.
-              </ComingSoon>
-            }
-          />
-          <Route
-            path="stretches"
-            element={
-              <ComingSoon title="Stretches" phase="Phase 16">
-                Short guided stretches for your neck, shoulders, wrists and back.
-              </ComingSoon>
-            }
-          />
+          <Route path="reminders" element={<Reminders />} />
+          <Route path="stretches" element={<StretchesRoute />} />
           <Route path="settings" element={<Settings />} />
           <Route
             path="account"

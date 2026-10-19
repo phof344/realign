@@ -1,0 +1,171 @@
+/* Tiny looping stick-figure animations for the stretch player. */
+.sf {
+  stroke: var(--foreground);
+  stroke-width: 4;
+  stroke-linecap: round;
+  fill: none;
+}
+.sf .head {
+  fill: var(--primary);
+  stroke: none;
+}
+.sf .accent {
+  stroke: var(--primary);
+}
+.sf * {
+  transform-box: view-box;
+}
+
+.sf .head-g,
+.sf .arm-l,
+.sf .arm-r,
+.sf .upper,
+.sf .eyes,
+.sf .hand {
+  animation-duration: 3s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+/* Neck tilt: head swings ear-to-shoulder. */
+.m-neck-tilt .head-g {
+  transform-origin: 60px 58px;
+  animation-name: sf-tilt;
+}
+@keyframes sf-tilt {
+  0%,
+  100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+/* Chin tuck: head glides back. */
+.m-chin-tuck .head-g {
+  animation-name: sf-tuck;
+}
+@keyframes sf-tuck {
+  0%,
+  100% {
+    transform: translateX(4px);
+  }
+  50% {
+    transform: translateX(-4px);
+  }
+}
+
+/* Shoulder rolls: shoulders lift and drop. */
+.m-shoulder-roll .upper {
+  animation-name: sf-roll;
+}
+@keyframes sf-roll {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-6px);
+  }
+  70% {
+    transform: translateY(3px);
+  }
+}
+
+/* Arms up: reach overhead. */
+.m-arms-up .arm-l {
+  transform-origin: 46px 70px;
+  animation-name: sf-reach-l;
+}
+.m-arms-up .arm-r {
+  transform-origin: 74px 70px;
+  animation-name: sf-reach-r;
+}
+@keyframes sf-reach-l {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(150deg);
+  }
+}
+@keyframes sf-reach-r {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-150deg);
+  }
+}
+
+/* Chest opener: arms sweep back. */
+.m-chest-open .arm-l {
+  transform-origin: 46px 70px;
+  animation-name: sf-open-l;
+}
+.m-chest-open .arm-r {
+  transform-origin: 74px 70px;
+  animation-name: sf-open-r;
+}
+@keyframes sf-open-l {
+  50% {
+    transform: rotate(35deg);
+  }
+}
+@keyframes sf-open-r {
+  50% {
+    transform: rotate(-35deg);
+  }
+}
+
+/* Twist: upper body turns (squash to suggest rotation). */
+.m-twist .upper {
+  transform-origin: 60px 100px;
+  animation-name: sf-twist;
+}
+@keyframes sf-twist {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  25% {
+    transform: scaleX(0.6);
+  }
+  75% {
+    transform: scaleX(0.6) translateX(4px);
+  }
+}
+
+/* Wrist: hand bends back. */
+.m-wrist .hand {
+  transform-origin: 92px 92px;
+  animation-name: sf-wrist;
+}
+@keyframes sf-wrist {
+  50% {
+    transform: rotate(-45deg);
+  }
+}
+
+/* Eyes: look far, then near. */
+.m-eyes .eyes {
+  animation-name: sf-eyes;
+}
+@keyframes sf-eyes {
+  0%,
+  100% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf * {
+    animation: none !important;
+  }
+}

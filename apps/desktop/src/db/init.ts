@@ -1,5 +1,6 @@
 import { nudgeManager } from "@/nudges/nudge-manager";
 import { calibrationStore } from "@/posture/calibration-store";
+import { reminderManager } from "@/reminders/reminder-manager";
 import { postureMonitor } from "@/posture/posture-monitor";
 import { hydrateAppStore } from "@/store/app-store";
 import { openDatabase } from "./client";
@@ -20,6 +21,7 @@ export async function initDatabase(): Promise<void> {
     calibrationStore.hydrate(),
     postureMonitor.hydrate(),
     nudgeManager.hydrate(),
+    reminderManager.hydrate(),
     hydrateAppStore(),
   ]);
 
