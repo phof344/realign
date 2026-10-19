@@ -1,4 +1,5 @@
 // Typed access to each table. Plain SQL over tauri-plugin-sql; params are $1, $2, … .
+import type { InsightFacts } from "@realign/posture-core";
 import type { Baseline, Calibration } from "@realign/shared-types";
 import { db, deviceId, localDay, nowIso } from "./client";
 import { uuidv7 } from "./uuid";
@@ -578,5 +579,87 @@ export const historyRepo = {
        GROUP BY type`,
       [from, to],
     );
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// Insights for recommendations (Phase 22)
+// ---------------------------------------------------------------------------------------------
+
+export const insightsRepo = {
+  /** Aggregated facts for local days [fromDay, toDay]; see posture-core `InsightFacts`. */
+  async facts(fromDay: string, toDay: string): Promise<InsightFacts> {
+    const [from, to] = rangeBounds(fromDay, toDay);
+    const off = offsetModifier();
+    const [judged, issues, parts, session, water, adherence, sessions] = await Promise.all([
+      db().select<{ s: number | null }[]>(
+        `SELECT SUM(good_s + drifting_s + poor_s) AS s FROM posture_minutes
+         WHERE deleted_at IS NULL AND minute_ts >= $1 AND minute_ts < $2`,
+        [from, to],
+      ),
+      historyRepo.issues(fromDay, toDay),
+      db().select<{ part: "morning" | "afternoon" | "evening"; good: number; judged: number }[]>(
+        `SELECT CASE
+                  WHEN CAST(strftime('%H', minute_ts, $3) AS INTEGER) < 12 THEN 'morning'
+                  WHEN CAST(strftime('%H', minute_ts, $3) AS INTEGER) < 17 THEN 'afternoon'
+                  ELSE 'evening' END AS part,
+                SUM(good_s) AS good, SUM(good_s + drifting_s + poor_s) AS judged
+         FROM posture_minutes
+         WHERE deleted_at IS NULL AND minute_ts >= $1 AND minute_ts < $2
+         GROUP BY part`,
+        [from, to, off],
+      ),
+      db().select<{ early: number | null; late: number | null }[]>(
+        `SELECT AVG(CASE WHEN mins < 30 THEN avg_score END) AS early,
+                AVG(CASE WHEN mins >= 90 THEN avg_score END) AS late
+         FROM (SELECT pm.avg_score AS avg_score,
+                      (julianday(pm.minute_ts) - julianday(s.started_at)) * 1440 AS mins
+               FROM posture_minutes pm JOIN sessions s ON s.id = pm.session_id
+               WHERE pm.deleted_at IS NULL AND pm.avg_score IS NOT NULL
+                 AND pm.minute_ts >= $1 AND pm.minute_ts < $2)`,
+        [from, to],
+      ),
+      db().select<{ am: number | null; pm: number | null; days: number }[]>(
+        `SELECT SUM(CASE WHEN CAST(strftime('%H', ts, $3) AS INTEGER) < 12 THEN amount_ml ELSE 0 END) AS am,
+                SUM(CASE WHEN CAST(strftime('%H', ts, $3) AS INTEGER) >= 12 THEN amount_ml ELSE 0 END) AS pm,
+                COUNT(DISTINCT date(ts, $3)) AS days
+         FROM water_log WHERE deleted_at IS NULL AND ts >= $1 AND ts < $2`,
+        [from, to, off],
+      ),
+      historyRepo.adherence(fromDay, toDay),
+      db().select<{ m: number | null }[]>(
+        `SELECT AVG(active_minutes) AS m FROM sessions
+         WHERE deleted_at IS NULL AND ended_at IS NOT NULL AND active_minutes > 0
+           AND started_at >= $1 AND started_at < $2`,
+        [from, to],
+      ),
+    ]);
+
+    const share = (part: "morning" | "afternoon" | "evening") => {
+      const p = parts.find((x) => x.part === part);
+      return p && p.judged >= 600 ? p.good / p.judged : null; // at least 10 judged minutes
+    };
+    const reminders: InsightFacts["reminders"] = {};
+    for (const a of adherence) {
+      if (a.type === "break" || a.type === "eye" || a.type === "water" || a.type === "nudge") {
+        reminders[a.type] = { fired: a.total, done: a.done };
+      }
+    }
+    return {
+      judgedMinutes: (judged[0]?.s ?? 0) / 60,
+      issueMinutes: Object.fromEntries(issues.map((i) => [i.issue, i.minutes])),
+      goodByPartOfDay: {
+        morning: share("morning"),
+        afternoon: share("afternoon"),
+        evening: share("evening"),
+      },
+      scoreEarly: session[0]?.early ?? null,
+      scoreLate: session[0]?.late ?? null,
+      waterAm: water[0]?.am ?? 0,
+      waterPm: water[0]?.pm ?? 0,
+      waterDays: water[0]?.days ?? 0,
+      reminders,
+      avgSessionMinutes: sessions[0]?.m ?? null,
+    };
   },
 };

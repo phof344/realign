@@ -5,6 +5,7 @@ import type { PostureState } from "@realign/shared-types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import CameraPreview from "@/components/CameraPreview";
+import TipsForYou from "@/components/TipsForYou";
 import WaterCard from "@/components/WaterCard";
 import type { TodayMinute } from "@/db/repos";
 import { usePostureMonitor } from "@/posture/posture-monitor";
@@ -234,6 +235,8 @@ export default function Today() {
           <Stat label="Eye rests" value={String(stats?.eyeRestsDone ?? 0)} />
         </div>
       </div>
+
+      <TipsForYou />
 
       <WaterCard />
 

@@ -81,3 +81,12 @@ export {
   type ReminderResponse,
   type ReminderSettings,
 } from "./reminders";
+export {
+  EMPTY_FEEDBACK,
+  HIDE_FOR,
+  recommend,
+  type Feedback,
+  type FeedbackState,
+  type InsightFacts,
+  type Recommendation,
+} from "./recommendations";

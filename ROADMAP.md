@@ -691,15 +691,17 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 22 — Recommendations engine
 **Goal:** Personalized ergonomic advice, as promised in the PDF.
-- [ ] A rule-based engine over your aggregated data. Examples:
+- [x] A rule-based engine over your aggregated data. Examples: → `posture-core/recommendations.ts`, 13 rules over the last 7 days (`insightsRepo.facts`), each with an evidence line
   - Mostly "lean-in" → suggest raising font size or moving the screen back.
   - Mostly "forward head" → suggest raising the monitor or laptop stand, plus chin-tuck stretches.
   - Score drops after 90 minutes → suggest shorter study blocks.
   - Low water intake in the afternoons → shift reminders.
-- [ ] A content library of ergonomic tips, each linked to an issue.
-- [ ] Show 1–3 recommendations on the dashboard, dismissible, with "this helped / didn't help" feedback.
+- [x] A content library of ergonomic tips, each linked to an issue. → issue tips + habit tips + starter tips for new users; actions link to stretches, reminders, settings or recalibration
+- [x] Show 1–3 recommendations on the dashboard, dismissible, with "this helped / didn't help" feedback. → "Tips for you" on Today; helped = hidden 14 days, not for me = 30 days and ranked lower, dismiss = 7 days
 
 **Done when:** recommendations are specific to each user's data and change as habits change.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. Facts reload every 10 minutes, so tips follow changing habits. **Not verified (tests skipped):** tips against real data; rule thresholds are first guesses.
 
 #### Phase 23 — Streaks, achievements & weekly summary
 **Goal:** Light gamification for a Gen-Z, TikTok-native audience.
