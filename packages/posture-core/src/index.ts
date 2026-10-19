@@ -49,3 +49,4 @@ export {
   type PresenceOptions,
   type PresenceSnapshot,
 } from "./presence";
+export { MinuteAggregator, type MinuteRecord } from "./minutes";

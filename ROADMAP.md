@@ -481,7 +481,7 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 **Goal:** Personal baselines, because everyone's "good posture" looks different on camera.
 - [x] A guided screen: "Sit up comfortably tall → hold for 5 seconds." → `pages/Calibration.tsx`; the hold restarts if you leave the frame or move
 - [x] Check the framing first: are your shoulders visible, is the lighting OK, is the camera roughly at eye level? Give fix-it tips. → shoulders, head, distance, lighting, camera height (`posture-core/calibration.ts`)
-- [x] Capture baseline metrics (median over 5 s) and store them as a calibration. → localStorage for now (SQLite in Phase 13)
+- [x] Capture baseline metrics (median over 5 s) and store them as a calibration. → SQLite `calibrations` table since Phase 13
 - [x] Optionally capture a "slouch" sample too, to tune thresholds for this user.
 - [x] Support multiple calibrations (desk vs laptop-on-bed), with one active. → `pages/Calibrations.tsx`
 - [x] Prompt to recalibrate when the camera changes or the baseline looks off. → banner: no calibration / different camera / shoulder span off by >40% for 30 s
@@ -553,14 +553,16 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 13 — Local database layer
 **Goal:** Durable local-first storage.
-- [ ] Set up SQLite with versioned migrations.
-- [ ] Create every table from [§6](#6-data-model), with UUID v7 ids and sync columns from day one.
-- [ ] A typed repository layer (e.g., Kysely or Drizzle over the SQL plugin).
-- [ ] Write per-minute posture aggregates (never per frame).
-- [ ] Data retention: keep minute data for 12 months and roll older data into daily summaries.
-- [ ] Back up the DB before running migrations.
+- [x] Set up SQLite with versioned migrations. → `tauri-plugin-sql`; migrations in `src-tauri/migrations/`, registered in `src-tauri/src/db.rs`
+- [x] Create every table from [§6](#6-data-model), with UUID v7 ids and sync columns from day one. → plus `posture_days` for rolled-up history
+- [x] A typed repository layer (e.g., Kysely or Drizzle over the SQL plugin). → small typed repos with plain SQL (`src/db/repos.ts`); no Kysely/Drizzle adapter needed
+- [x] Write per-minute posture aggregates (never per frame). → `MinuteAggregator` (posture-core) + `minute-writer.ts`
+- [x] Data retention: keep minute data for 12 months and roll older data into daily summaries. → runs 30 s after startup
+- [x] Back up the DB before running migrations. → one copy per app version before it opens the DB; last 3 kept
 
 **Done when:** data survives restarts, migrations run cleanly, and a week of use stays under 10 MB.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. Calibrations, posture settings, theme and water moved from localStorage to SQLite (one-time import). Size estimate: a week of 8 h days ≈ 3,400 minute rows ≈ 0.9 MB. **Not verified (tests skipped):** migrations on a real install, data surviving restarts, the actual file size.
 
 #### Phase 14 — Session tracking
 **Goal:** Model study sessions accurately.

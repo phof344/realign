@@ -13,6 +13,7 @@ import {
 } from "@realign/posture-core";
 import type { Calibration } from "@realign/shared-types";
 import { getCameraService } from "@/camera/use-camera";
+import { settingsRepo } from "@/db/repos";
 import { getPoseEngine } from "@/pose/use-pose";
 import { calibrationStore } from "./calibration-store";
 
@@ -22,16 +23,12 @@ export interface PostureSettings {
   minDurationMs: number;
 }
 
-const SETTINGS_KEY = "realign.posture.settings";
-const DEFAULT_SETTINGS: PostureSettings = { sensitivity: "balanced", minDurationMs: 30_000 };
-
-function loadSettings(): PostureSettings {
-  try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") };
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
-}
+/** Key in the SQLite `settings` table. */
+export const POSTURE_SETTINGS_KEY = "posture";
+export const DEFAULT_POSTURE_SETTINGS: PostureSettings = {
+  sensitivity: "balanced",
+  minDurationMs: 30_000,
+};
 
 /** Why monitoring is on hold, in the user's terms. */
 export type PauseReason = "camera-off" | "camera-in-use" | "camera-problem";
@@ -66,6 +63,7 @@ class PostureMonitor {
   private readonly window = new MetricsWindow(3000);
   private readonly presence = new PresenceTracker();
   private readonly presenceListeners = new Set<(e: PresenceEvent) => void>();
+  private readonly frameListeners = new Set<(s: MonitorState) => void>();
   private classifier: PostureClassifier | null = null;
   private started = false;
   private dirty = false;
@@ -76,7 +74,7 @@ class PostureMonitor {
       presence: this.presence.snapshot,
       pauseReason: "camera-off",
       calibration: null,
-      settings: loadSettings(),
+      settings: DEFAULT_POSTURE_SETTINGS,
       log: [],
     };
   }
@@ -98,6 +96,12 @@ class PostureMonitor {
   onPresence(l: (e: PresenceEvent) => void): () => void {
     this.presenceListeners.add(l);
     return () => this.presenceListeners.delete(l);
+  }
+
+  /** Every analysed frame (up to 15/s), unthrottled. The minute writer listens here. */
+  onFrame(l: (s: MonitorState) => void): () => void {
+    this.frameListeners.add(l);
+    return () => this.frameListeners.delete(l);
   }
 
   start(): void {
@@ -129,6 +133,7 @@ class PostureMonitor {
       const presence = this.presence.push(frame.timestamp, metrics.present);
       const snapshot = this.classifier?.push(frame.timestamp, windowed) ?? null;
       this.state = { ...this.state, presence, snapshot };
+      for (const l of this.frameListeners) l(this.state);
       this.dirty = true;
     });
 
@@ -166,13 +171,18 @@ class PostureMonitor {
     setInterval(() => this.flush(), 250);
   }
 
+  /** Load saved settings (at startup, before the UI renders). */
+  async hydrate(): Promise<void> {
+    const saved = await settingsRepo.get<Partial<PostureSettings>>(POSTURE_SETTINGS_KEY);
+    this.state = { ...this.state, settings: { ...DEFAULT_POSTURE_SETTINGS, ...saved } };
+    this.applyConfig();
+  }
+
   updateSettings(patch: Partial<PostureSettings>): void {
     const settings = { ...this.state.settings, ...patch };
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    } catch {
-      // Settings still apply for this session.
-    }
+    settingsRepo
+      .set(POSTURE_SETTINGS_KEY, settings)
+      .catch((e: unknown) => console.error("Saving posture settings failed", e));
     this.state = { ...this.state, settings };
     this.applyConfig();
     this.dirty = true;

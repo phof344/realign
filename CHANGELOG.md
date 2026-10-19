@@ -23,8 +23,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Posture classifier: Good / Drifting / Poor / Away / Paused with a 30-second "must persist" rule and recovery hysteresis, Relaxed / Balanced / Strict sensitivity, limits tuned to your slouch sample, smoothed 0–100 score, dominant issue with a tip, and events; classifier card on the debug page (Phase 9).
 - Presence: away after 10 s out of view, steady return after 2 s, a sitting timer that pauses while away, 5-minute absences count as breaks, 2 fps while away; monitoring pauses with "Paused — camera in use / off" and resumes on its own; presence card on the debug page (Phase 10).
 - App shell: tray icon coloured by posture state with quick actions (open, break, water, pause 15 min / 1 h / until tomorrow, resume, quit), close-to-tray, single instance, start at login (hidden in the tray), sidebar navigation with routing, system/light/dark theme, Zustand app store; background frame rate while hidden (Phase 12).
+- Local SQLite database: every §6 table with UUID v7 ids and sync columns, versioned migrations with a backup before each new version, typed repositories, one row per monitored minute, 12-month retention with daily roll-ups; loading screen while it opens (Phase 13).
 
 ### Changed
+- Calibrations, posture settings, theme and water are stored in SQLite instead of localStorage; existing data is imported once (Phase 13).
 - The camera keeps retrying after a disconnect, so it recovers after sleep/wake (Phase 12).
 - Rust crate renamed from `desktop` to `realign` (binary is now `realign.exe`).
 - App icon replaced with the Re:Align colon mark (Phase 4).

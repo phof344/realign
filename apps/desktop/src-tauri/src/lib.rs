@@ -1,3 +1,4 @@
+mod db;
 mod permissions;
 mod tray;
 mod window;
@@ -15,9 +16,18 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_sql::Builder::new()
+                .add_migrations(db::DB_URL, db::migrations())
+                .build(),
+        )
         .on_permission_request(permissions::on_permission_request)
         .on_window_event(window::on_window_event)
         .setup(|app| {
+            // Before the UI opens the database (which runs any new migrations).
+            if let Err(e) = db::backup_before_migrations(app.handle()) {
+                eprintln!("database backup failed: {e}");
+            }
             tray::setup(app.handle())?;
             // Launched at login: start quietly in the tray.
             if std::env::args().any(|a| a == window::AUTOSTART_ARG) {

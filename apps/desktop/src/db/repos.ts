@@ -1,0 +1,249 @@
+// Typed access to each table. Plain SQL over tauri-plugin-sql; params are $1, $2, … .
+import type { Baseline, Calibration } from "@realign/shared-types";
+import { db, deviceId, localDay, nowIso } from "./client";
+import { uuidv7 } from "./uuid";
+
+// ---------------------------------------------------------------------------------------------
+// devices
+// ---------------------------------------------------------------------------------------------
+
+export const devicesRepo = {
+  /** Register / refresh this PC. */
+  async touch(): Promise<void> {
+    const id = deviceId();
+    const now = nowIso();
+    await db().execute(
+      `INSERT INTO devices (id, name, platform, last_seen, updated_at, device_id)
+       VALUES ($1, $2, 'windows', $3, $3, $1)
+       ON CONFLICT(id) DO UPDATE SET last_seen = $3, updated_at = $3`,
+      [id, "This PC", now],
+    );
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// settings (key → JSON value)
+// ---------------------------------------------------------------------------------------------
+
+export const settingsRepo = {
+  async get<T>(key: string): Promise<T | null> {
+    const rows = await db().select<{ value: string }[]>(
+      "SELECT value FROM settings WHERE key = $1 AND deleted_at IS NULL",
+      [key],
+    );
+    return rows[0] ? (JSON.parse(rows[0].value) as T) : null;
+  },
+
+  async set(key: string, value: unknown): Promise<void> {
+    await db().execute(
+      `INSERT INTO settings (key, value, updated_at, device_id) VALUES ($1, $2, $3, $4)
+       ON CONFLICT(key) DO UPDATE SET value = $2, updated_at = $3, device_id = $4, deleted_at = NULL`,
+      [key, JSON.stringify(value), nowIso(), deviceId()],
+    );
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// calibrations
+// ---------------------------------------------------------------------------------------------
+
+interface CalibrationRow {
+  id: string;
+  name: string;
+  source: Calibration["source"];
+  camera_id: string | null;
+  baseline: string;
+  slouch: string | null;
+  is_active: number;
+  created_at: string;
+}
+
+const toCalibration = (r: CalibrationRow): Calibration => ({
+  id: r.id,
+  name: r.name,
+  source: r.source,
+  cameraId: r.camera_id,
+  baseline: JSON.parse(r.baseline) as Baseline,
+  slouch: r.slouch ? (JSON.parse(r.slouch) as Baseline) : null,
+  createdAt: r.created_at,
+});
+
+export const calibrationsRepo = {
+  async list(): Promise<{ calibrations: Calibration[]; activeId: string | null }> {
+    const rows = await db().select<CalibrationRow[]>(
+      "SELECT * FROM calibrations WHERE deleted_at IS NULL ORDER BY created_at",
+    );
+    return {
+      calibrations: rows.map(toCalibration),
+      activeId: rows.find((r) => r.is_active)?.id ?? null,
+    };
+  },
+
+  async upsert(c: Calibration): Promise<void> {
+    await db().execute(
+      `INSERT INTO calibrations
+         (id, name, source, camera_id, baseline, slouch, created_at, updated_at, device_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT(id) DO UPDATE SET
+         name = $2, source = $3, camera_id = $4, baseline = $5, slouch = $6,
+         created_at = $7, updated_at = $8, device_id = $9, deleted_at = NULL`,
+      [
+        c.id,
+        c.name,
+        c.source,
+        c.cameraId,
+        JSON.stringify(c.baseline),
+        c.slouch ? JSON.stringify(c.slouch) : null,
+        c.createdAt,
+        nowIso(),
+        deviceId(),
+      ],
+    );
+  },
+
+  async setActive(id: string | null): Promise<void> {
+    const now = nowIso();
+    await db().execute(
+      `UPDATE calibrations SET is_active = (id = $1), updated_at = $2, device_id = $3
+       WHERE deleted_at IS NULL AND is_active != (id = $1)`,
+      [id, now, deviceId()],
+    );
+  },
+
+  /** Soft delete, so the deletion can sync to other PCs. */
+  async remove(id: string): Promise<void> {
+    const now = nowIso();
+    await db().execute(
+      "UPDATE calibrations SET deleted_at = $2, is_active = 0, updated_at = $2, device_id = $3 WHERE id = $1",
+      [id, now, deviceId()],
+    );
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// water_log
+// ---------------------------------------------------------------------------------------------
+
+export const waterRepo = {
+  async add(amountMl: number, at = Date.now()): Promise<void> {
+    const ts = nowIso(at);
+    await db().execute(
+      "INSERT INTO water_log (id, ts, amount_ml, updated_at, device_id) VALUES ($1, $2, $3, $2, $4)",
+      [uuidv7(at), ts, amountMl, deviceId()],
+    );
+  },
+
+  /** Total for a local calendar day. */
+  async totalForDay(day = localDay()): Promise<number> {
+    const start = new Date(`${day}T00:00:00`).getTime();
+    const rows = await db().select<{ ml: number | null }[]>(
+      "SELECT SUM(amount_ml) AS ml FROM water_log WHERE deleted_at IS NULL AND ts >= $1 AND ts < $2",
+      [nowIso(start), nowIso(start + 86_400_000)],
+    );
+    return rows[0]?.ml ?? 0;
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// posture_minutes / posture_days
+// ---------------------------------------------------------------------------------------------
+
+export interface PostureMinute {
+  minuteStart: number; // epoch ms, start of the minute
+  avgScore: number | null;
+  state: "good" | "drifting" | "poor" | "away";
+  goodS: number;
+  driftingS: number;
+  poorS: number;
+  awayS: number;
+  dominantIssue: string | null;
+  sessionId: string | null;
+}
+
+export const postureRepo = {
+  async insertMinute(m: PostureMinute): Promise<void> {
+    const ts = nowIso(m.minuteStart);
+    await db().execute(
+      `INSERT INTO posture_minutes
+         (id, session_id, minute_ts, avg_score, state, good_s, drifting_s, poor_s, away_s,
+          dominant_issue, updated_at, device_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      [
+        uuidv7(m.minuteStart),
+        m.sessionId,
+        ts,
+        m.avgScore,
+        m.state,
+        m.goodS,
+        m.driftingS,
+        m.poorS,
+        m.awayS,
+        m.dominantIssue,
+        nowIso(),
+        deviceId(),
+      ],
+    );
+  },
+
+  /**
+   * Retention: minute rows older than `months` are rolled up into one row per day and deleted.
+   * Days use UTC dates here; good enough for year-old history.
+   */
+  async rollUpOlderThan(months = 12): Promise<number> {
+    const cutoff = new Date();
+    cutoff.setMonth(cutoff.getMonth() - months);
+    const cut = nowIso(cutoff.getTime());
+    const now = nowIso();
+    const device = deviceId();
+    const old = await db().select<{ n: number }[]>(
+      "SELECT COUNT(*) AS n FROM posture_minutes WHERE minute_ts < $1",
+      [cut],
+    );
+    const n = old[0]?.n ?? 0;
+    if (!n) return 0;
+
+    const days = await db().select<
+      {
+        day: string;
+        minutes: number;
+        avg_score: number | null;
+        good_s: number;
+        drifting_s: number;
+        poor_s: number;
+        away_s: number;
+      }[]
+    >(
+      `SELECT substr(minute_ts, 1, 10) AS day, COUNT(*) AS minutes, AVG(avg_score) AS avg_score,
+              SUM(good_s) AS good_s, SUM(drifting_s) AS drifting_s, SUM(poor_s) AS poor_s,
+              SUM(away_s) AS away_s
+       FROM posture_minutes WHERE minute_ts < $1 AND deleted_at IS NULL GROUP BY day`,
+      [cut],
+    );
+    for (const d of days) {
+      await db().execute(
+        `INSERT INTO posture_days
+           (id, day, minutes, avg_score, good_s, drifting_s, poor_s, away_s, updated_at, device_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         ON CONFLICT(day) DO UPDATE SET
+           minutes = minutes + $3,
+           avg_score = (COALESCE(avg_score, 0) * minutes + COALESCE($4, 0) * $3) / (minutes + $3),
+           good_s = good_s + $5, drifting_s = drifting_s + $6, poor_s = poor_s + $7,
+           away_s = away_s + $8, updated_at = $9`,
+        [
+          uuidv7(),
+          d.day,
+          d.minutes,
+          d.avg_score,
+          d.good_s,
+          d.drifting_s,
+          d.poor_s,
+          d.away_s,
+          now,
+          device,
+        ],
+      );
+    }
+    await db().execute("DELETE FROM posture_minutes WHERE minute_ts < $1", [cut]);
+    return n;
+  },
+};
