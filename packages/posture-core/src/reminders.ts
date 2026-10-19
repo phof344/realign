@@ -8,12 +8,14 @@
  * A due reminder that isn't allowed yet (fullscreen, quiet hours…) waits and shows later.
  */
 
-export type ReminderKind = "break" | "eye";
+export type ReminderKind = "break" | "eye" | "water";
 export type ReminderResponse = "done" | "snoozed" | "dismissed";
 
 export interface ReminderSettings {
   break: { enabled: boolean; everyMs: number; breakMs: number; snoozeMs: number };
   eye: { enabled: boolean; everyMs: number; restMs: number; snoozeMs: number };
+  /** Remind to drink when nothing was logged for `afterMs`, while at the desk and below the goal. */
+  water: { enabled: boolean; afterMs: number; snoozeMs: number };
   /** Offer a guided stretch from the break reminder. */
   stretchesInBreaks: boolean;
 }
@@ -26,6 +28,7 @@ export const BREAK_PRESETS = {
 export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
   break: { enabled: true, ...BREAK_PRESETS["50/10"], snoozeMs: 10 * 60_000 },
   eye: { enabled: true, everyMs: 20 * 60_000, restMs: 20_000, snoozeMs: 5 * 60_000 },
+  water: { enabled: true, afterMs: 60 * 60_000, snoozeMs: 15 * 60_000 },
   stretchesInBreaks: true,
 };
 
@@ -37,6 +40,8 @@ export interface ReminderContext {
   sittingMs: number;
   /** Reminding not allowed right now (fullscreen, presenting, DND, quiet hours, paused). */
   blocked: boolean;
+  /** Hydration: last water logged today (epoch ms) and whether today's goal is still open. */
+  water: { lastLoggedAt: number | null; belowGoal: boolean };
 }
 
 export type ReminderAction =
@@ -56,6 +61,9 @@ export class ReminderScheduler {
   private lastSitting = 0;
   private eyeMs = 0;
   private eyeSnoozeUntil = 0;
+  private waterSnoozeUntil = 0;
+  /** First time someone was at the desk; the water clock starts here if nothing is logged yet. */
+  private firstPresentAt: number | null = null;
   private lastT: number | null = null;
 
   constructor(settings: ReminderSettings = DEFAULT_REMINDER_SETTINGS) {
@@ -75,7 +83,10 @@ export class ReminderScheduler {
     // A real break (sitting timer reset) re-arms the break reminder.
     if (ctx.sittingMs + 60_000 < this.lastSitting) this.breakDueAtSitting = s.break.everyMs;
     this.lastSitting = ctx.sittingMs;
-    if (ctx.present) this.eyeMs += dt;
+    if (ctx.present) {
+      this.eyeMs += dt;
+      this.firstPresentAt ??= ctx.t;
+    }
 
     // Blocked: hide what's showing; it comes back when allowed.
     if (ctx.blocked) {
@@ -96,9 +107,22 @@ export class ReminderScheduler {
     const breakDue =
       s.break.enabled && ctx.sittingMs >= this.breakDueAtSitting && ctx.t >= this.breakSnoozeUntil;
     const eyeDue = s.eye.enabled && this.eyeMs >= s.eye.everyMs && ctx.t >= this.eyeSnoozeUntil;
+    const sinceWater = ctx.t - (ctx.water.lastLoggedAt ?? this.firstPresentAt ?? ctx.t);
+    const waterDue =
+      s.water.enabled &&
+      ctx.present &&
+      ctx.water.belowGoal &&
+      sinceWater >= s.water.afterMs &&
+      ctx.t >= this.waterSnoozeUntil;
 
-    // A break also rests the eyes, so it wins.
-    const kind: ReminderKind | null = breakDue ? "break" : eyeDue ? "eye" : null;
+    // A break also rests the eyes (and is a good time to drink), so it wins.
+    const kind: ReminderKind | null = breakDue
+      ? "break"
+      : eyeDue
+        ? "eye"
+        : waterDue
+          ? "water"
+          : null;
     if (kind) {
       this.pending = { kind, firedAt: ctx.t };
       this.showing = this.pending;
@@ -128,9 +152,13 @@ export class ReminderScheduler {
       // Skipped: remind again after another full interval of sitting.
       if (response === "dismissed") this.breakDueAtSitting = this.lastSitting + s.break.everyMs;
       if (response === "done") this.eyeMs = 0;
-    } else {
+    } else if (kind === "eye") {
       if (response === "snoozed") this.eyeSnoozeUntil = t + s.eye.snoozeMs;
       else this.eyeMs = 0;
+    } else {
+      // Done = they logged water (the caller records it). Skipped: ask again after a full interval.
+      if (response === "snoozed") this.waterSnoozeUntil = t + s.water.snoozeMs;
+      if (response === "dismissed") this.waterSnoozeUntil = t + s.water.afterMs;
     }
     return out;
   }

@@ -7,6 +7,31 @@ export type Theme = "system" | "light" | "dark";
 
 const today = () => localDay();
 const THEME_KEY = "theme";
+const HYDRATION_KEY = "hydration";
+
+export interface HydrationSettings {
+  /** "weight": goal from body weight (about 33 ml per kg); "manual": goalMl as set. */
+  goalMode: "manual" | "weight";
+  goalMl: number;
+  weightKg: number | null;
+  /** What one click logs (tray, hotkey, reminder card). */
+  cupMl: number;
+}
+
+export const DEFAULT_HYDRATION: HydrationSettings = {
+  goalMode: "manual",
+  goalMl: 2000,
+  weightKg: null,
+  cupMl: 250,
+};
+
+/** Today's goal: from weight when chosen (kept within 1.5–3.5 L), otherwise the manual goal. */
+export function waterGoalMl(h: HydrationSettings): number {
+  if (h.goalMode === "weight" && h.weightKg) {
+    return Math.min(3500, Math.max(1500, Math.round((h.weightKg * 33) / 50) * 50));
+  }
+  return h.goalMl;
+}
 
 function save(p: Promise<unknown>, what: string): void {
   p.catch((e: unknown) => console.error(`Saving ${what} failed`, e));
@@ -26,8 +51,11 @@ export interface AppState {
   /** Manual pause from the tray: monitoring is off until this time (epoch ms). */
   pausedUntil: number | null;
   theme: Theme;
-  /** Water logged today (rows in `water_log`). Full hydration tracking is Phase 17. */
+  /** Water logged today (rows in `water_log`). Check `date` against today before showing. */
   water: { date: string; ml: number };
+  /** When water was last logged (epoch ms), for the water reminder. */
+  lastWaterAt: number | null;
+  hydration: HydrationSettings;
   /** Bumped when the tray's "Start break" is used; breaks arrive in Phase 16. */
   breakRequestedAt: number | null;
 
@@ -36,7 +64,9 @@ export interface AppState {
   pauseUntilTomorrow(): void;
   resume(): void;
   setTheme(theme: Theme): void;
-  logWater(ml: number): void;
+  /** Log a drink; defaults to the usual cup size. */
+  logWater(ml?: number): void;
+  setHydration(patch: Partial<HydrationSettings>): void;
   requestBreak(): void;
 }
 
@@ -48,6 +78,8 @@ export const useAppStore = create<AppState>()(
       pausedUntil: null,
       theme: "system",
       water: { date: today(), ml: 0 },
+      lastWaterAt: null,
+      hydration: DEFAULT_HYDRATION,
       breakRequestedAt: null,
 
       setWindowVisible: (windowVisible) => set({ windowVisible }),
@@ -59,9 +91,19 @@ export const useAppStore = create<AppState>()(
         save(settingsRepo.set(THEME_KEY, theme), "theme");
       },
       logWater: (ml) => {
+        const amount = ml ?? get().hydration.cupMl;
         const w = get().water;
-        set({ water: { date: today(), ml: (w.date === today() ? w.ml : 0) + ml } });
-        save(waterRepo.add(ml), "water");
+        const now = Date.now();
+        set({
+          water: { date: today(), ml: (w.date === today() ? w.ml : 0) + amount },
+          lastWaterAt: now,
+        });
+        save(waterRepo.add(amount, now), "water");
+      },
+      setHydration: (patch) => {
+        const hydration = { ...get().hydration, ...patch };
+        set({ hydration });
+        save(settingsRepo.set(HYDRATION_KEY, hydration), "hydration settings");
       },
       requestBreak: () => set({ breakRequestedAt: Date.now() }),
     }),
@@ -75,11 +117,23 @@ export const useAppStore = create<AppState>()(
   ),
 );
 
-/** Load theme and today's water from the database (at startup, before the UI renders). */
+/** Load theme and water from the database (at startup, before the UI renders). */
 export async function hydrateAppStore(): Promise<void> {
-  const [theme, ml] = await Promise.all([
+  const [theme, ml, lastWaterAt, hydration] = await Promise.all([
     settingsRepo.get<Theme>(THEME_KEY),
     waterRepo.totalForDay(today()),
+    waterRepo.lastLoggedAt(today()),
+    settingsRepo.get<Partial<HydrationSettings>>(HYDRATION_KEY),
   ]);
-  useAppStore.setState({ theme: theme ?? "system", water: { date: today(), ml } });
+  useAppStore.setState({
+    theme: theme ?? "system",
+    water: { date: today(), ml },
+    lastWaterAt,
+    hydration: { ...DEFAULT_HYDRATION, ...hydration },
+  });
+}
+
+/** Water logged today, as of now (the stored figure may be from yesterday). */
+export function waterToday(s: Pick<AppState, "water">): number {
+  return s.water.date === today() ? s.water.ml : 0;
 }

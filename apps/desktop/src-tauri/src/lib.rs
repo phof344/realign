@@ -1,4 +1,5 @@
 mod db;
+mod hotkey;
 mod overlay;
 mod permissions;
 mod reminder;
@@ -34,6 +35,7 @@ pub fn run() {
             tray::setup(app.handle())?;
             overlay::setup(app.handle())?;
             reminder::setup(app.handle())?;
+            hotkey::setup(app.handle());
             // Launched at login: start quietly in the tray.
             if std::env::args().any(|a| a == window::AUTOSTART_ARG) {
                 window::hide_main(app.handle());

@@ -222,6 +222,16 @@ export const waterRepo = {
     );
   },
 
+  /** Most recent drink on a local calendar day (epoch ms), or null. */
+  async lastLoggedAt(day = localDay()): Promise<number | null> {
+    const start = new Date(`${day}T00:00:00`).getTime();
+    const rows = await db().select<{ ts: string | null }[]>(
+      "SELECT MAX(ts) AS ts FROM water_log WHERE deleted_at IS NULL AND ts >= $1 AND ts < $2",
+      [nowIso(start), nowIso(start + 86_400_000)],
+    );
+    return rows[0]?.ts ? Date.parse(rows[0].ts) : null;
+  },
+
   /** Total for a local calendar day. */
   async totalForDay(day = localDay()): Promise<number> {
     const start = new Date(`${day}T00:00:00`).getTime();

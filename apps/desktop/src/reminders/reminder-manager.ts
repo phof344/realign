@@ -13,13 +13,23 @@ import { remindersRepo, settingsRepo } from "@/db/repos";
 import { nudgeManager } from "@/nudges/nudge-manager";
 import { postureMonitor } from "@/posture/posture-monitor";
 import type { ReminderActionPayload, ReminderPayload } from "@/reminder/protocol";
-import { useAppStore } from "@/store/app-store";
+import { useAppStore, waterGoalMl, waterToday } from "@/store/app-store";
 
 const SETTINGS_KEY = "reminders";
 const TICK_MS = 1000;
 const minutes = (ms: number) => Math.round(ms / 60_000);
 
 function payloadFor(kind: ReminderKind, s: ReminderSettings): ReminderPayload {
+  if (kind === "water") {
+    const app = useAppStore.getState();
+    const left = Math.max(0, waterGoalMl(app.hydration) - waterToday(app));
+    return {
+      kind,
+      title: "Sip some water 💧",
+      body: `${(left / 1000).toFixed(1)} L to go today. A glass now keeps the afternoon slump away.`,
+      waterMl: app.hydration.cupMl,
+    };
+  }
   if (kind === "break") {
     return {
       kind,
@@ -88,6 +98,11 @@ class ReminderManager {
 
     void listen<ReminderActionPayload>("reminder-action", ({ payload }) => {
       const t = Date.now();
+      if (payload.action === "water") {
+        useAppStore.getState().logWater();
+        this.run(this.scheduler.respond(payload.kind, "done", t, this.settings));
+        return;
+      }
       if (payload.action === "stretch") {
         // Starting a stretch counts as taking the break.
         this.run(this.scheduler.respond(payload.kind, "done", t, this.settings));
@@ -117,6 +132,10 @@ class ReminderManager {
           present: !paused && !m.presence.away,
           sittingMs: m.presence.sittingMs,
           blocked,
+          water: {
+            lastLoggedAt: app.lastWaterAt,
+            belowGoal: waterToday(app) < waterGoalMl(app.hydration),
+          },
         },
         this.settings,
       ),

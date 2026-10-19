@@ -9,10 +9,12 @@ export interface ReminderPayload {
   countdownS?: number;
   /** Break: offer "Start stretch". */
   offerStretch?: boolean;
+  /** Water: the one-click amount to log. */
+  waterMl?: number;
 }
 
-/** What the card sends back ("reminder-action"). "stretch" = start a guided stretch. */
+/** What the card sends back ("reminder-action"). "stretch" = start a guided stretch; "water" = log a drink. */
 export interface ReminderActionPayload {
   kind: ReminderKind;
-  action: "done" | "snoozed" | "dismissed" | "stretch";
+  action: "done" | "snoozed" | "dismissed" | "stretch" | "water";
 }

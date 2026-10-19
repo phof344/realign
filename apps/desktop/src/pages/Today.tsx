@@ -1,5 +1,6 @@
 import { ISSUE_INFO } from "@realign/posture-core";
 import { Card, CardContent } from "@/components/ui/card";
+import WaterCard from "@/components/WaterCard";
 import { usePostureMonitor } from "@/posture/posture-monitor";
 import { statusFor } from "@/store/app-controller";
 import { useAppStore } from "@/store/app-store";
@@ -39,13 +40,15 @@ export default function Today() {
         </Card>
         <Card>
           <CardContent className="grid gap-1">
-            <span className="text-xs font-semibold text-muted-foreground">Sitting / water</span>
-            <span className="text-lg font-bold tabular-nums">
-              {sittingMin} min · {(app.water.ml / 1000).toFixed(2)} L
+            <span className="text-xs font-semibold text-muted-foreground">Sitting for</span>
+            <span className="text-3xl font-extrabold tabular-nums">
+              {sittingMin}
+              <span className="ml-1 text-sm font-medium text-muted-foreground">min</span>
             </span>
           </CardContent>
         </Card>
       </div>
+      <WaterCard />
     </main>
   );
 }

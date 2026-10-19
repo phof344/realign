@@ -75,7 +75,7 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let status = MenuItem::with_id(app, "status", "Starting…", false, None::<&str>)?;
     let open = item("open", "Open Re:Align")?;
     let brk = item("break", "Start break")?;
-    let water = item("water", "Log water (250 ml)")?;
+    let water = item("water", "Log water	Ctrl+Alt+W")?;
     let p15 = item("pause-15", "Pause 15 min")?;
     let p60 = item("pause-60", "Pause 1 hour")?;
     let ptm = item("pause-tomorrow", "Pause until tomorrow")?;

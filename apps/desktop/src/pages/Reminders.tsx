@@ -1,6 +1,7 @@
 import { BREAK_PRESETS } from "@realign/posture-core";
 import { Card, CardContent } from "@/components/ui/card";
 import { useReminderSettings } from "@/reminders/reminder-manager";
+import { useAppStore, waterGoalMl } from "@/store/app-store";
 import { cn } from "@/lib/utils";
 
 const MIN = 60_000;
@@ -64,6 +65,8 @@ function MinutesInput({
 /** Break, 20-20-20 and stretch reminders (wireframe: Reminders). */
 export default function Reminders() {
   const { settings: s, reminders } = useReminderSettings();
+  const hydration = useAppStore((a) => a.hydration);
+  const setHydration = useAppStore((a) => a.setHydration);
   const set = reminders.updateSettings.bind(reminders);
   const preset: Preset =
     (Object.keys(BREAK_PRESETS) as (keyof typeof BREAK_PRESETS)[]).find(
@@ -157,8 +160,107 @@ export default function Reminders() {
               onChange={(e) => set({ stretchesInBreaks: e.target.checked })}
             />
           </Row>
-          <Row title="Water" hint="Hydration reminders and a water log.">
-            <span className="text-xs text-muted-foreground">Coming in Phase 17</span>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent>
+          <Row
+            title="Water reminder"
+            hint="Only when you're at your desk, below today's goal and haven't logged for a while."
+          >
+            <MinutesInput
+              id="reminder-water-after"
+              value={Math.round(s.water.afterMs / MIN)}
+              min={15}
+              disabled={!s.water.enabled}
+              onChange={(m) => set({ water: { ...s.water, afterMs: m * MIN } })}
+            />
+            <input
+              id="reminder-water"
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={s.water.enabled}
+              onChange={(e) => set({ water: { ...s.water, enabled: e.target.checked } })}
+            />
+          </Row>
+          <Row
+            title="Daily goal"
+            hint={
+              hydration.goalMode === "weight"
+                ? hydration.weightKg
+                  ? `About 33 ml per kg: ${(waterGoalMl(hydration) / 1000).toFixed(2)} L a day.`
+                  : "Enter your weight to work out a goal."
+                : "Set your own daily goal."
+            }
+          >
+            <div
+              className="inline-flex rounded-md bg-muted p-0.5 text-xs font-semibold"
+              role="group"
+              aria-label="Goal from"
+            >
+              {(["manual", "weight"] as const).map((m) => (
+                <button
+                  key={m}
+                  className={cn(
+                    "rounded px-3 py-1",
+                    hydration.goalMode === m ? "bg-card shadow-sm" : "text-muted-foreground",
+                  )}
+                  onClick={() => setHydration({ goalMode: m })}
+                >
+                  {m === "manual" ? "Set it myself" : "From my weight"}
+                </button>
+              ))}
+            </div>
+            {hydration.goalMode === "manual" ? (
+              <label className="flex items-center gap-1.5 text-sm">
+                <input
+                  id="water-goal"
+                  type="number"
+                  min={0.5}
+                  max={5}
+                  step={0.25}
+                  className="h-8 w-20 rounded-md border bg-card px-2 tabular-nums"
+                  value={hydration.goalMl / 1000}
+                  onChange={(e) => {
+                    const l = Number(e.target.value);
+                    if (l >= 0.5 && l <= 5) setHydration({ goalMl: Math.round(l * 1000) });
+                  }}
+                />
+                <span className="text-muted-foreground">L</span>
+              </label>
+            ) : (
+              <label className="flex items-center gap-1.5 text-sm">
+                <input
+                  id="water-weight"
+                  type="number"
+                  min={30}
+                  max={200}
+                  className="h-8 w-20 rounded-md border bg-card px-2 tabular-nums"
+                  value={hydration.weightKg ?? ""}
+                  placeholder="55"
+                  onChange={(e) => {
+                    const kg = Math.round(Number(e.target.value));
+                    setHydration({ weightKg: kg >= 30 && kg <= 200 ? kg : null });
+                  }}
+                />
+                <span className="text-muted-foreground">kg</span>
+              </label>
+            )}
+          </Row>
+          <Row title="Cup size" hint="What one click logs: tray, Ctrl+Alt+W and the reminder card.">
+            <select
+              id="water-cup"
+              className="h-8 rounded-md border bg-card px-2 text-sm"
+              value={hydration.cupMl}
+              onChange={(e) => setHydration({ cupMl: Number(e.target.value) })}
+            >
+              {[150, 200, 250, 330, 500].map((ml) => (
+                <option key={ml} value={ml}>
+                  {ml} ml
+                </option>
+              ))}
+            </select>
           </Row>
         </CardContent>
       </Card>

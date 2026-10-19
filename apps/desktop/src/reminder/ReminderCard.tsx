@@ -76,8 +76,13 @@ export default function ReminderCard() {
           Skip
         </Button>
         <Button size="sm" variant="outline" onClick={() => send({ kind, action: "snoozed" })}>
-          {kind === "break" ? "Snooze 10 min" : "Snooze 5 min"}
+          {kind === "break" ? "Snooze 10 min" : kind === "water" ? "Snooze 15 min" : "Snooze 5 min"}
         </Button>
+        {kind === "water" && payload.waterMl && (
+          <Button size="sm" onClick={() => send({ kind, action: "water" })}>
+            Log {payload.waterMl} ml
+          </Button>
+        )}
         {kind === "break" && payload.offerStretch && (
           <Button size="sm" onClick={() => send({ kind, action: "stretch" })}>
             Start stretch

@@ -118,7 +118,7 @@ export function startAppController(): void {
       case "resume":
         return s.resume();
       case "water":
-        return s.logWater(250);
+        return s.logWater();
       case "break":
         return s.requestBreak();
     }

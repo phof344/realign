@@ -608,12 +608,14 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 17 — Hydration tracking
 **Goal:** Cover the hydration job-to-be-done in a lightweight way.
-- [ ] Set a daily water goal (default based on body weight, or a manual value).
-- [ ] Log water in one click from the tray or a global hotkey, with preset cup sizes.
-- [ ] Smart reminders: only if you haven't logged in X minutes **and** you're present.
-- [ ] Show a progress ring on the dashboard.
+- [x] Set a daily water goal (default based on body weight, or a manual value). → manual by default (2.0 L); "from my weight" ≈ 33 ml/kg, kept within 1.5–3.5 L
+- [x] Log water in one click from the tray or a global hotkey, with preset cup sizes. → tray, **Ctrl+Alt+W** (`src-tauri/src/hotkey.rs`), cup buttons on Today, and the reminder card
+- [x] Smart reminders: only if you haven't logged in X minutes **and** you're present. → default 60 min, only while below today's goal; same corner card and muting as other reminders
+- [x] Show a progress ring on the dashboard. → `WaterCard` on Today
 
 **Done when:** logging water takes one click, and reminders feel helpful rather than spammy.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. **Not verified (tests skipped):** the hotkey and water reminder in the real app. If another app already owns Ctrl+Alt+W, the hotkey is skipped (logged) and everything else still works.
 
 #### Phase 18 — Settings
 **Goal:** Every behavior is adjustable in one place.
