@@ -777,14 +777,16 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 28 — Supabase backend & schema
 **Goal:** The cloud side of local-first sync.
-- [ ] Create a Supabase project, choosing the region closest to the Philippines (Singapore).
-- [ ] SQL migrations in `supabase/` that mirror the synced tables from §6.
-- [ ] **Row Level Security** on every table: `user_id = auth.uid()`.
-- [ ] Indexes on `(user_id, updated_at)` for incremental pulls.
-- [ ] Separate dev and prod projects, with the Supabase CLI for local development.
-- [ ] Tests that RLS blocks cross-user access.
+- [ ] Create a Supabase project, choosing the region closest to the Philippines (Singapore). → **yours**: steps in `docs/supabase.md`
+- [x] SQL migrations in `supabase/` that mirror the synced tables from §6. → `supabase/migrations/20261019120000_initial_schema.sql`: the 10 synced tables with `user_id`, `updated_at`, `server_updated_at`, `deleted_at`, `device_id`; the SQL was checked with the Postgres parser (libpg_query)
+- [x] **Row Level Security** on every table: `user_id = auth.uid()`. → select / insert / update / delete policies for `authenticated` only; `anon` has no access; owner can't be changed; a last-write-wins trigger ignores updates older than the stored row
+- [x] Indexes on `(user_id, updated_at)` for incremental pulls. → on `(user_id, server_updated_at)` instead (server clock, set by trigger), so a PC with a wrong clock can't hide changes; plus time indexes on the big tables
+- [x] ~~Separate dev and prod projects~~ → **decision: one project for both** (simpler, free tier). Supabase CLI added as a dev dependency with `pnpm db:link / db:push:dry / db:push / db:new`; no local stack
+- [ ] Tests that RLS blocks cross-user access. → **deferred (tests skipped)**; manual RLS checks in `docs/supabase.md`
 
 **Done when:** the schema is deployed and RLS is verified by tests.
+
+> ⚠️ **Status:** schema, RLS and CLI scripts are written; lint and format checks pass. **Waiting on you:** create the project (Singapore), link it and run `pnpm db:push`. **Not verified:** the migration hasn't run against a real database, and RLS tests are deferred. With one project, every push hits real data: dry-run first.
 
 #### Phase 29 — Authentication in desktop
 **Goal:** Sign in from a desktop app securely.
