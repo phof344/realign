@@ -804,17 +804,20 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 30 — Sync engine
 **Goal:** History and settings follow you across PCs, offline-tolerant.
-- [ ] Track pending local changes with an outbox table.
-- [ ] Push: batch-upsert pending rows every N minutes and when the app closes.
-- [ ] Pull: fetch rows where `updated_at > last_pulled_at`.
-- [ ] Conflicts: last-write-wins per row; append-only logs can't conflict.
-- [ ] First sign-in merge: upload existing local data under the new account.
-- [ ] Retry with exponential backoff and an offline queue.
-- [ ] Sync status in the UI: synced / syncing / offline / error.
-- [ ] Devices list (from the `devices` table).
-- [ ] Integration tests: two simulated devices edit offline, then converge.
+- [x] Track pending local changes with an outbox table. → SQLite migration 0004: `sync_outbox` filled by triggers on every synced table (only rows stamped with this PC's device id, so pulled rows don't bounce back); per-PC settings (setup progress, consent, camera, update channel…) never sync
+- [x] Push: batch-upsert pending rows every N minutes and when the app closes. → every 5 minutes, 500 rows per request; tray **Quit** now asks the UI first and pushes for up to ~3.5 s (Rust exits anyway after 5 s); a row the server refuses is logged and skipped instead of blocking the rest
+- [x] Pull: fetch rows where `updated_at > last_pulled_at`. → by `server_updated_at` (server clock) per table with a 10 s overlap; pages of 1,000; timestamps normalised to the local ISO format
+- [x] Conflicts: last-write-wins per row; append-only logs can't conflict. → server trigger + local `WHERE excluded.updated_at > updated_at`; badges merge per code; the active calibration stays per PC
+- [x] First sign-in merge: upload existing local data under the new account. → the first account on a PC claims its data and queues everything once; a different account later is held back ("This PC's data belongs to another account") until Phase 31 adds wipe
+- [x] Retry with exponential backoff and an offline queue. → 30 s → 1 → 2 → 5 → 15 min; offline detection; the outbox is the queue
+- [x] Sync status in the UI: synced / syncing / offline / error. → Account › Sync (with "Sync now" and pending count) and Settings › Account
+- [x] Devices list (from the `devices` table). → Account › Your PCs, named after the Windows computer name
+- [ ] Integration tests: two simulated devices edit offline, then converge. → **deferred (tests skipped)**
+- Not synced on purpose: `posture_days` (a per-PC rollup; the cloud keeps the minutes) and `profile` (Phase 31)
 
 **Done when:** two PCs on the same account converge correctly after offline edits.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. The local migration runs on SQLite, every generated pull statement compiles against the local schema, and every synced column exists in the cloud tables. **Not verified (tests skipped):** no sync has run against Supabase; convergence between two PCs, first-sign-in upload size and quit-time flush are untested.
 
 #### Phase 31 — Account management & data rights
 **Goal:** Respect user data rights (RA 10173).

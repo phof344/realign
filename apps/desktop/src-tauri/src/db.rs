@@ -31,6 +31,12 @@ pub fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0003_survey_answers.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 4,
+            description: "sync outbox and state",
+            sql: include_str!("../migrations/0004_sync_outbox.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

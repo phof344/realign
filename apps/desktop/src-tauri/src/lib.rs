@@ -98,7 +98,9 @@ pub fn run() {
             startup::startup_times,
             gpu::set_gpu_preference,
             power::system_state,
-            window::is_window_visible
+            window::is_window_visible,
+            window::quit_now,
+            window::device_name
         ])
         .run(context)
         .expect("error while running tauri application");

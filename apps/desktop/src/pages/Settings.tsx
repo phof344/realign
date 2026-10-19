@@ -30,6 +30,7 @@ import {
 } from "@/perf/gpu";
 import { crashReportingAvailable } from "@/diagnostics/crash-reporting";
 import { useAuth } from "@/account/auth";
+import { useSync } from "@/sync/engine";
 import { setAlphaSurveys, useAlphaSurveys } from "@/alpha/surveys";
 import { resetAllSettings } from "@/settings/reset";
 import {
@@ -591,9 +592,18 @@ function AlphaRow() {
 
 function AccountSection() {
   const auth = useAuth();
+  const sync = useSync();
+  const syncLine =
+    sync.phase === "idle"
+      ? "Synced across your PCs."
+      : sync.phase === "syncing"
+        ? "Syncing…"
+        : sync.phase === "offline"
+          ? "Offline: changes wait on this PC."
+          : (sync.message ?? "Sync paused.");
   const [title, hint] =
     auth.status === "signed-in"
-      ? [`Signed in as ${auth.user?.email ?? "you"}`, "Sync across PCs arrives in the next update."]
+      ? [`Signed in as ${auth.user?.email ?? "you"}`, syncLine]
       : auth.status === "unavailable"
         ? ["Accounts not set up", "This build has no Supabase project configured."]
         : ["Not signed in", "Optional. Sign in to sync settings and history across your PCs."];

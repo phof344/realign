@@ -52,6 +52,12 @@ export function getAuth(): AuthState {
   return state;
 }
 
+/** Outside React (e.g. the sync engine). */
+export function subscribeAuth(l: () => void): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
 function toUser(session: Session | null): AccountUser | null {
   const u = session?.user;
   if (!u) return null;

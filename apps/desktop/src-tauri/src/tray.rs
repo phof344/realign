@@ -107,7 +107,7 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, e| match e.id.as_ref() {
             "open" => window::show_main(app),
-            "quit" => app.exit(0),
+            "quit" => window::request_quit(app),
             other => {
                 // The UI owns breaks, water and pausing; "Start break" also brings the window up.
                 if other == "break" {

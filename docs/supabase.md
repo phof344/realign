@@ -142,3 +142,18 @@ your Supabase organization's team unless you set up custom SMTP (Authentication 
 SMTP settings). That's fine for development. Before testers sign up, configure an SMTP provider
 (e.g. Resend or Brevo free tiers).
 
+## Sync (Phase 30)
+
+- **Local first:** the app writes to SQLite; triggers queue each changed row in `sync_outbox`.
+  Every 5 minutes (and on Quit) queued rows are upserted, then rows changed since the last pull
+  (`server_updated_at`) are downloaded and applied if they're newer than the local copy.
+- **What syncs:** devices, settings (minus per-PC keys listed in `sync_local_settings`),
+  calibrations (each PC keeps its own active one), sessions, posture minutes, reminder and
+  water logs, badges. **Not synced:** `posture_days` and `profile`.
+- **Account ownership:** the first account that signs in on a PC uploads that PC's existing data.
+  Signing in with a different account afterwards pauses sync on that PC, so two people's data never
+  mix.
+- Code: `apps/desktop/src/sync/` (`tables.ts` has the per-table mapping) and migration
+  `0004_sync_outbox.sql`. A new synced column needs both migrations (local and Supabase) and
+  `tables.ts`.
+

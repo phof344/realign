@@ -106,3 +106,32 @@ pub fn is_window_visible(app: AppHandle) -> bool {
         .and_then(|w| w.is_visible().ok())
         .unwrap_or(true)
 }
+
+/// How long the UI gets to save and sync before the app quits anyway.
+const QUIT_GRACE: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Quit from the tray: let the UI finish (last posture minute, session, sync push), then exit.
+/// If the UI doesn't answer in time, exit anyway.
+pub fn request_quit<R: Runtime>(app: &AppHandle<R>) {
+    if app.emit("quit-requested", ()).is_err() {
+        app.exit(0);
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(QUIT_GRACE);
+        app.exit(0);
+    });
+}
+
+/// The UI is done and the app can close.
+#[tauri::command]
+pub fn quit_now(app: AppHandle) {
+    app.exit(0);
+}
+
+/// Windows computer name, for the devices list ("DESKTOP-ABC123").
+#[tauri::command]
+pub fn device_name() -> String {
+    std::env::var("COMPUTERNAME").unwrap_or_else(|_| "This PC".into())
+}

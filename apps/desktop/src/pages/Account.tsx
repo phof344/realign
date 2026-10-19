@@ -13,6 +13,7 @@ import {
   useAuth,
   type AccountUser,
 } from "@/account/auth";
+import { DevicesCard, SyncCard } from "@/components/SyncStatus";
 import { cn } from "@/lib/utils";
 
 const MIN_PASSWORD = 8;
@@ -294,10 +295,6 @@ function SignedIn({ user }: { user: AccountUser }) {
           <dt className="text-muted-foreground">Member since</dt>
           <dd>{new Date(user.createdAt).toLocaleDateString([], { dateStyle: "medium" })}</dd>
         </dl>
-        <p className="text-sm text-muted-foreground">
-          Syncing your history and settings across PCs arrives in the next update. Your data stays
-          on this PC until then.
-        </p>
         <div>
           <Button variant="outline" disabled={busy} onClick={() => void run(signOut)}>
             Sign out on this PC
@@ -309,7 +306,7 @@ function SignedIn({ user }: { user: AccountUser }) {
   );
 }
 
-/** Account (Phase 29). Optional: everything else works without signing in. */
+/** Account (Phases 29–30). Optional: everything else works without signing in. */
 export default function Account() {
   const auth = useAuth();
   return (
@@ -346,7 +343,13 @@ export default function Account() {
       )}
       {auth.status === "loading" && <p className="text-sm text-muted-foreground">Loading…</p>}
       {auth.status === "signed-in" && auth.recovery && <SetNewPassword />}
-      {auth.status === "signed-in" && auth.user && <SignedIn user={auth.user} />}
+      {auth.status === "signed-in" && auth.user && (
+        <>
+          <SignedIn user={auth.user} />
+          <SyncCard />
+          <DevicesCard />
+        </>
+      )}
       {auth.status === "signed-out" && <SignedOut />}
     </main>
   );

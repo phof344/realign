@@ -9,16 +9,29 @@ import { uuidv7 } from "./uuid";
 // ---------------------------------------------------------------------------------------------
 
 export const devicesRepo = {
-  /** Register / refresh this PC. */
-  async touch(): Promise<void> {
+  /** Register / refresh this PC (name = the Windows computer name). */
+  async touch(name: string): Promise<void> {
     const id = deviceId();
     const now = nowIso();
     await db().execute(
       `INSERT INTO devices (id, name, platform, last_seen, updated_at, device_id)
        VALUES ($1, $2, 'windows', $3, $3, $1)
-       ON CONFLICT(id) DO UPDATE SET last_seen = $3, updated_at = $3`,
-      [id, "This PC", now],
+       ON CONFLICT(id) DO UPDATE SET name = $2, last_seen = $3, updated_at = $3`,
+      [id, name, now],
     );
+  },
+
+  /** Every PC on this account (synced), most recently seen first. */
+  async list(): Promise<{ id: string; name: string; lastSeen: number; thisPc: boolean }[]> {
+    const rows = await db().select<{ id: string; name: string; last_seen: string }[]>(
+      "SELECT id, name, last_seen FROM devices WHERE deleted_at IS NULL ORDER BY last_seen DESC",
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      lastSeen: Date.parse(r.last_seen),
+      thisPc: r.id === deviceId(),
+    }));
   },
 };
 

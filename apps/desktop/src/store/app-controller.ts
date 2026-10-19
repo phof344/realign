@@ -2,7 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { PostureState } from "@realign/shared-types";
 import { startAuth } from "@/account/auth";
-import { startProgress } from "@/achievements/progress";
+import { hydrateRecommendations } from "@/recommendations/use-recommendations";
+import { flushBeforeQuit, onPulled, startSync } from "@/sync/engine";
+import { hydrateProgress, refreshProgress, startProgress } from "@/achievements/progress";
 import { startAlphaSurveys } from "@/alpha/surveys";
 import { getCameraService } from "@/camera/use-camera";
 import { startCrashReporting } from "@/diagnostics/crash-reporting";
@@ -19,7 +21,7 @@ import {
   type MonitorState,
   type SystemHold,
 } from "@/posture/posture-monitor";
-import { useAppStore, type AppState, type Theme } from "./app-store";
+import { hydrateAppStore, useAppStore, type AppState, type Theme } from "./app-store";
 
 export type TrayState = "good" | "drifting" | "poor" | "paused";
 
@@ -79,6 +81,33 @@ export function startAppController(): void {
   reminderManager.start();
   startProgress();
   startAuth();
+  startSync();
+
+  // Quit from the tray: push what's queued (a few seconds at most), then close.
+  void listen("quit-requested", () => {
+    void flushBeforeQuit().finally(() => void invoke("quit_now"));
+  });
+
+  // Another PC changed something: reload what the screens and engines read.
+  onPulled((tables) => {
+    const reload: Promise<unknown>[] = [];
+    if (tables.includes("calibrations")) reload.push(calibrationStore.hydrate());
+    if (tables.includes("settings")) {
+      reload.push(
+        postureMonitor.hydrate(),
+        nudgeManager.hydrate(),
+        reminderManager.hydrate(),
+        hydrateRecommendations(),
+      );
+    }
+    if (tables.includes("settings") || tables.includes("achievements")) {
+      reload.push(hydrateProgress());
+    }
+    void Promise.all(reload)
+      .then(() => hydrateAppStore(calibrationStore.active !== null))
+      .then(() => refreshProgress())
+      .catch((e: unknown) => console.error("Reloading after sync failed", e));
+  });
   startAlphaSurveys();
   startCrashReporting();
   void startUpdates();
