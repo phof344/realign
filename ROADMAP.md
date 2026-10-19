@@ -506,12 +506,14 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 10 — Presence detection & auto-pause
 **Goal:** Don't track or nag when nobody's there.
-- [ ] Detect `Away` (no person for more than 10 s) and `Returned`.
-- [ ] Pause the sitting timer while you're away. A long absence (5 min or more) counts as a break.
-- [ ] When the camera is busy in another app (a video call), auto-pause and show "Paused — camera in use".
-- [ ] Optionally lower the fps further while away to save power.
+- [x] Detect `Away` (no person for more than 10 s) and `Returned`. → `posture-core/presence.ts`; "returned" needs 2 s in view so someone walking past doesn't count
+- [x] Pause the sitting timer while you're away. A long absence (5 min or more) counts as a break. → `breakTaken` event resets the sitting timer
+- [x] When the camera is busy in another app (a video call), auto-pause and show "Paused — camera in use". → also "camera off" / "camera problem"; resumes on its own via the Phase 5 retry
+- [x] Optionally lower the fps further while away to save power. → 2 fps while away
 
 **Done when:** walking away pauses everything, and coming back resumes it without a nudge storm.
+
+> ⚠️ **Status:** built; typecheck, lint and build pass. **Not verified (tests skipped):** walking away and back in the real app. By design, coming back resets the classifier, so a slouch must last the full 30 s again before anything changes.
 
 #### Phase 11 — Test harness & accuracy evaluation
 **Goal:** Measure accuracy objectively instead of by feel.

@@ -80,9 +80,12 @@ export class PoseEngine {
   private recentResults: number[] = [];
   private recentInference: number[] = [];
   private lastPerson = false;
+  private preferredMode: Exclude<FpsMode, "away">;
+  private away = false;
 
   constructor(private readonly opts: PoseEngineOptions) {
     this.now = opts.now ?? (() => performance.now());
+    this.preferredMode = opts.mode === "away" || !opts.mode ? "foreground" : opts.mode;
     this.ticker = new FrameTicker({
       onFrame: (t) => this.grabFrame(t),
       mode: opts.mode,
@@ -135,12 +138,22 @@ export class PoseEngine {
     this.set(OFF);
   }
 
-  setMode(mode: FpsMode): void {
-    this.ticker.setMode(mode);
+  /** Foreground / background rate. While away, the change applies once the person is back. */
+  setMode(mode: Exclude<FpsMode, "away">): void {
+    this.preferredMode = mode;
+    if (!this.away) this.ticker.setMode(mode);
   }
 
-  get mode(): FpsMode {
-    return this.ticker.mode;
+  /** The chosen foreground/background mode (not the temporary away mode). */
+  get mode(): Exclude<FpsMode, "away"> {
+    return this.preferredMode;
+  }
+
+  /** Nobody at the desk: drop to the away rate until they return (saves power). */
+  setAway(away: boolean): void {
+    if (away === this.away) return;
+    this.away = away;
+    this.ticker.setMode(away ? "away" : this.preferredMode);
   }
 
   // ---- internals ----

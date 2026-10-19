@@ -21,6 +21,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Posture metrics: neck drop, lean-in, shoulder tilt, head roll, head turn and presence, aspect-corrected and normalized by shoulder width, with a 3-second rolling median; live readouts on the debug page (Phase 7).
 - Calibration: framing check with fix-it tips, 5-second "sit tall" hold, optional slouch sample, multiple named calibrations with one active, recalibrate prompts; metrics shown relative to the active calibration (Phase 8).
 - Posture classifier: Good / Drifting / Poor / Away / Paused with a 30-second "must persist" rule and recovery hysteresis, Relaxed / Balanced / Strict sensitivity, limits tuned to your slouch sample, smoothed 0–100 score, dominant issue with a tip, and events; classifier card on the debug page (Phase 9).
+- Presence: away after 10 s out of view, steady return after 2 s, a sitting timer that pauses while away, 5-minute absences count as breaks, 2 fps while away; monitoring pauses with "Paused — camera in use / off" and resumes on its own; presence card on the debug page (Phase 10).
 
 ### Changed
 - Rust crate renamed from `desktop` to `realign` (binary is now `realign.exe`).

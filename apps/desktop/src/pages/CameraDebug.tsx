@@ -8,6 +8,7 @@ import { usePose } from "@/pose/use-pose";
 import { cn } from "@/lib/utils";
 import CameraPreview from "@/components/CameraPreview";
 import ClassifierPanel from "./ClassifierPanel";
+import PresencePanel from "./PresencePanel";
 import MetricsPanel from "./MetricsPanel";
 
 const STATUS: Record<CameraStatus, { label: string; dot: string }> = {
@@ -32,8 +33,8 @@ export default function CameraDebug() {
   }, [camera]);
 
   const status = STATUS[state.status];
-  const [mode, setModeState] = useState<FpsMode>(pose.mode);
-  const setMode = (m: FpsMode) => {
+  const [mode, setModeState] = useState<Exclude<FpsMode, "away">>(pose.mode);
+  const setMode = (m: Exclude<FpsMode, "away">) => {
     pose.setMode(m);
     setModeState(m);
   };
@@ -174,6 +175,7 @@ export default function CameraDebug() {
         </div>
       </div>
 
+      <PresencePanel />
       <ClassifierPanel />
       <MetricsPanel />
     </main>

@@ -141,7 +141,13 @@ export default function ClassifierPanel() {
                 <span className="text-foreground">{duration(now - e.at)} ago</span> ·{" "}
                 {e.type === "stateChanged"
                   ? `${STATE_STYLE[e.from].label} → ${STATE_STYLE[e.to].label}`
-                  : `Issue: ${ISSUE_INFO[e.issue].label}`}
+                  : e.type === "issueDetected"
+                    ? `Issue: ${ISSUE_INFO[e.issue].label}`
+                    : e.type === "away"
+                      ? "Left the desk"
+                      : e.type === "breakTaken"
+                        ? `Break taken (${duration(e.awayMs)})`
+                        : `Back after ${duration(e.awayMs)}`}
               </p>
             ))}
           </div>

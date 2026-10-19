@@ -4,7 +4,10 @@ import {
   limitsFor,
   MetricsWindow,
   PostureClassifier,
+  PresenceTracker,
   type ClassifierEvent,
+  type PresenceEvent,
+  type PresenceSnapshot,
   type ClassifierSnapshot,
   type Sensitivity,
 } from "@realign/posture-core";
@@ -30,13 +33,26 @@ function loadSettings(): PostureSettings {
   }
 }
 
+/** Why monitoring is on hold, in the user's terms. */
+export type PauseReason = "camera-off" | "camera-in-use" | "camera-problem";
+
+export const PAUSE_MESSAGES: Record<PauseReason, string> = {
+  "camera-off": "Paused — camera off",
+  "camera-in-use": "Paused — camera in use",
+  "camera-problem": "Paused — camera problem",
+};
+
 export interface MonitorState {
   /** Null until a calibration exists. */
   snapshot: ClassifierSnapshot | null;
+  /** At the desk or away, sitting time and breaks (works without a calibration). */
+  presence: PresenceSnapshot;
+  /** Set while monitoring is on hold because of the camera. */
+  pauseReason: PauseReason | null;
   calibration: Calibration | null;
   settings: PostureSettings;
   /** Recent state changes and issues (newest first), for the debug page. */
-  log: Exclude<ClassifierEvent, { type: "scoreUpdated" }>[];
+  log: (Exclude<ClassifierEvent, { type: "scoreUpdated" }> | PresenceEvent)[];
 }
 
 /**
@@ -48,12 +64,21 @@ class PostureMonitor {
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<(e: ClassifierEvent) => void>();
   private readonly window = new MetricsWindow(3000);
+  private readonly presence = new PresenceTracker();
+  private readonly presenceListeners = new Set<(e: PresenceEvent) => void>();
   private classifier: PostureClassifier | null = null;
   private started = false;
   private dirty = false;
 
   constructor() {
-    this.state = { snapshot: null, calibration: null, settings: loadSettings(), log: [] };
+    this.state = {
+      snapshot: null,
+      presence: this.presence.snapshot,
+      pauseReason: "camera-off",
+      calibration: null,
+      settings: loadSettings(),
+      log: [],
+    };
   }
 
   getState = (): MonitorState => this.state;
@@ -69,6 +94,12 @@ class PostureMonitor {
     return () => this.eventListeners.delete(l);
   }
 
+  /** Away / returned / break events. Sessions (Phase 14) and break reminders (Phase 16) listen here. */
+  onPresence(l: (e: PresenceEvent) => void): () => void {
+    this.presenceListeners.add(l);
+    return () => this.presenceListeners.delete(l);
+  }
+
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -81,26 +112,55 @@ class PostureMonitor {
       }
     });
 
+    // Away → drop to the low frame rate; back → normal rate. Nudge timers restart on return
+    // (the classifier resets when leaving "away"), so coming back never triggers a burst.
+    this.presence.on((e) => {
+      if (e.type === "away") pose.setAway(true);
+      if (e.type === "returned") pose.setAway(false);
+      this.state = { ...this.state, log: [e, ...this.state.log].slice(0, 20) };
+      for (const l of this.presenceListeners) l(e);
+      this.dirty = true;
+      this.flush();
+    });
+
     pose.onLandmarks((frame) => {
-      const windowed = this.window.push(
-        frame.timestamp,
-        computeFrameMetrics(frame.landmarks, frame.aspect),
-      );
-      if (!this.classifier) return;
-      this.state = { ...this.state, snapshot: this.classifier.push(frame.timestamp, windowed) };
+      const metrics = computeFrameMetrics(frame.landmarks, frame.aspect);
+      const windowed = this.window.push(frame.timestamp, metrics);
+      const presence = this.presence.push(frame.timestamp, metrics.present);
+      const snapshot = this.classifier?.push(frame.timestamp, windowed) ?? null;
+      this.state = { ...this.state, presence, snapshot };
       this.dirty = true;
     });
 
-    // Camera off → paused; on again → resume.
+    // Camera off, busy (Zoom/Meet) or broken → everything pauses; live again → resume.
+    // While busy, the camera service retries every 5 s, so this resumes on its own.
     const camera = getCameraService();
-    camera.subscribe((s) => {
+    const syncCamera = (s: ReturnType<typeof camera.getState>) => {
       const t = performance.now();
-      if (s.status === "live") this.classifier?.resume(t);
-      else if (s.status === "paused" || s.status === "idle") {
+      const reason: PauseReason | null =
+        s.status === "live" || s.status === "starting"
+          ? null
+          : s.status === "error"
+            ? s.error?.kind === "in-use"
+              ? "camera-in-use"
+              : "camera-problem"
+            : "camera-off";
+      if (reason === this.state.pauseReason) return;
+      if (reason) {
         this.classifier?.pause(t);
+        this.presence.suspend();
         this.window.reset();
+        pose.setAway(false);
+      } else {
+        this.classifier?.resume(t);
+        this.presence.resume();
       }
-    });
+      this.state = { ...this.state, pauseReason: reason };
+      this.dirty = true;
+      this.flush();
+    };
+    camera.subscribe(syncCamera);
+    syncCamera(camera.getState());
 
     // Frames arrive at up to 15/s; React only needs a few updates a second.
     setInterval(() => this.flush(), 250);

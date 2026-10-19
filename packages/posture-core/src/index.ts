@@ -42,3 +42,10 @@ export {
   type ClassifierSnapshot,
   type Level,
 } from "./classifier";
+export {
+  DEFAULT_PRESENCE,
+  PresenceTracker,
+  type PresenceEvent,
+  type PresenceOptions,
+  type PresenceSnapshot,
+} from "./presence";
