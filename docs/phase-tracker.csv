@@ -1,0 +1,43 @@
+﻿#,Title,Stage,Estimate,Milestone,Status
+0,Phase 0 - Project definition & success criteria,A. Foundations,1–2 d,,In progress
+1,Phase 1 - Development environment setup,A. Foundations,1 d,,Not started
+2,Phase 2 - Technical spikes (de-risking),A. Foundations,3–4 d,,Not started
+3,Phase 3 - Monorepo scaffold & tooling,A. Foundations,1–2 d,,Not started
+4,"Phase 4 - UX research, wireframes & design system",A. Foundations,4–5 d,,Not started
+5,Phase 5 - Camera pipeline,B. Core engine,2–3 d,,Not started
+6,Phase 6 - Pose inference integration,B. Core engine,2–3 d,,Not started
+7,Phase 7 - Posture metrics engine,B. Core engine,3–4 d,,Not started
+8,Phase 8 - Calibration flow,B. Core engine,2–3 d,,Not started
+9,"Phase 9 - Classifier, state machine & scoring",B. Core engine,3 d,,Not started
+10,Phase 10 - Presence detection & auto-pause,B. Core engine,1–2 d,,Not started
+11,Phase 11 - Test harness & accuracy evaluation,B. Core engine,3 d,M1 - It sees me,Not started
+12,"Phase 12 - App shell: tray, background, autostart",C. Desktop shell,3 d,,Not started
+13,Phase 13 - Local database layer,C. Desktop shell,2–3 d,,Not started
+14,Phase 14 - Session tracking,C. Desktop shell,2 d,,Not started
+15,Phase 15 - Nudge system & focus awareness,C. Desktop shell,4–5 d,,Not started
+16,"Phase 16 - Break, eye-rest & stretch reminders",C. Desktop shell,3–4 d,,Not started
+17,Phase 17 - Hydration tracking,C. Desktop shell,1–2 d,,Not started
+18,Phase 18 - Settings,C. Desktop shell,2–3 d,,Not started
+19,Phase 19 - Onboarding flow,C. Desktop shell,3 d,,Not started
+20,Phase 20 - Today dashboard & live view,D. Insights,3 d,,Not started
+21,Phase 21 - History & progress charts,D. Insights,3 d,,Not started
+22,Phase 22 - Recommendations engine,D. Insights,2–3 d,,Not started
+23,"Phase 23 - Streaks, achievements & weekly summary",D. Insights,3 d,,Not started
+24,Phase 24 - Performance & resource optimization,E. MVP hardening,3–4 d,,Not started
+25,"Phase 25 - Logging, error handling & crash reporting",E. MVP hardening,2 d,,Not started
+26,"Phase 26 - Packaging, signing & auto-update",E. MVP hardening,3 d,,Not started
+27,Phase 27 - Closed alpha with interviewees,E. MVP hardening,1–2 wks (calendar),M2 - Offline MVP,Not started
+28,Phase 28 - Supabase backend & schema,F. Cloud,2–3 d,,Not started
+29,Phase 29 - Authentication in desktop,F. Cloud,3 d,,Not started
+30,Phase 30 - Sync engine,F. Cloud,5–6 d,,Not started
+31,Phase 31 - Account management & data rights,F. Cloud,2 d,,Not started
+32,Phase 32 - Companion PWA scaffold & phone inference,G. Phone companion,3–4 d,,Not started
+33,Phase 33 - Pairing & WebRTC transport,G. Phone companion,4–5 d,,Not started
+34,"Phase 34 - Side-view metrics, source switching & resilience",G. Phone companion,3–4 d,M3 - Connected,Not started
+35,Phase 35 - Premium mockup & entitlement layer,H. Premium mock,2–3 d,,Not started
+36,"Phase 36 - Legal, privacy policy & compliance",I. Launch,2 d,,Not started
+37,"Phase 37 - Accessibility, polish & localization prep",I. Launch,3 d,,Not started
+38,Phase 38 - Public beta,I. Launch,2–3 wks (calendar),,Not started
+39,Phase 39 - Landing page & distribution,I. Launch,3 d,,Not started
+40,Phase 40 - v1.0 launch,I. Launch,2 d,M4 - v1.0,Not started
+41,Phase 41 - Post-launch operations,I. Launch,ongoing,,Not started

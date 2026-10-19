@@ -1,0 +1,24 @@
+# Dependencies & builds
+node_modules/
+dist/
+dist-ssr/
+target/
+*.local
+
+# Logs
+*.log
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Private: tester names & contacts (see docs/alpha-testers.md §4)
+docs/alpha-testers.md
