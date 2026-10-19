@@ -346,3 +346,87 @@ export const postureRepo = {
     return n;
   },
 };
+
+// ---------------------------------------------------------------------------------------------
+// Today (dashboard, Phase 20)
+// ---------------------------------------------------------------------------------------------
+
+export interface TodayMinute {
+  minuteStart: number;
+  state: "good" | "drifting" | "poor" | "away";
+  avgScore: number | null;
+}
+
+export interface TodayStats {
+  /** Seconds in each state across today's posture minutes. */
+  goodS: number;
+  driftingS: number;
+  poorS: number;
+  /** Active minutes in today's sessions, excluding `excludeSessionId` (the live one). */
+  closedActiveMinutes: number;
+  breaksDone: number;
+  eyeRestsDone: number;
+  stretchesDone: number;
+  /** Most frequent dominant issue today, if any. */
+  topIssue: string | null;
+  minutes: TodayMinute[];
+}
+
+/** Local-midnight bounds of a day as ISO strings. */
+function dayBounds(day: string): [string, string] {
+  const start = new Date(`${day}T00:00:00`).getTime();
+  return [nowIso(start), nowIso(start + 86_400_000)];
+}
+
+export const todayRepo = {
+  async stats(day = localDay(), excludeSessionId: string | null = null): Promise<TodayStats> {
+    const [from, to] = dayBounds(day);
+    const [totals, sessions, reminders, issue, minutes] = await Promise.all([
+      db().select<{ good_s: number | null; drifting_s: number | null; poor_s: number | null }[]>(
+        `SELECT SUM(good_s) AS good_s, SUM(drifting_s) AS drifting_s, SUM(poor_s) AS poor_s
+         FROM posture_minutes WHERE deleted_at IS NULL AND minute_ts >= $1 AND minute_ts < $2`,
+        [from, to],
+      ),
+      db().select<{ m: number | null }[]>(
+        `SELECT SUM(active_minutes) AS m FROM sessions
+         WHERE deleted_at IS NULL AND started_at >= $1 AND started_at < $2 AND id IS NOT $3`,
+        [from, to, excludeSessionId],
+      ),
+      db().select<{ type: string; n: number }[]>(
+        `SELECT type, COUNT(*) AS n FROM reminders_log
+         WHERE deleted_at IS NULL AND action = 'done' AND fired_at >= $1 AND fired_at < $2
+         GROUP BY type`,
+        [from, to],
+      ),
+      db().select<{ dominant_issue: string }[]>(
+        `SELECT dominant_issue FROM posture_minutes
+         WHERE deleted_at IS NULL AND dominant_issue IS NOT NULL
+           AND minute_ts >= $1 AND minute_ts < $2
+         GROUP BY dominant_issue ORDER BY COUNT(*) DESC LIMIT 1`,
+        [from, to],
+      ),
+      db().select<{ minute_ts: string; state: TodayMinute["state"]; avg_score: number | null }[]>(
+        `SELECT minute_ts, state, avg_score FROM posture_minutes
+         WHERE deleted_at IS NULL AND minute_ts >= $1 AND minute_ts < $2 ORDER BY minute_ts`,
+        [from, to],
+      ),
+    ]);
+    const count = (type: string) => reminders.find((r) => r.type === type)?.n ?? 0;
+    const t = totals[0];
+    return {
+      goodS: t?.good_s ?? 0,
+      driftingS: t?.drifting_s ?? 0,
+      poorS: t?.poor_s ?? 0,
+      closedActiveMinutes: sessions[0]?.m ?? 0,
+      breaksDone: count("break"),
+      eyeRestsDone: count("eye"),
+      stretchesDone: count("stretch"),
+      topIssue: issue[0]?.dominant_issue ?? null,
+      minutes: minutes.map((m) => ({
+        minuteStart: Date.parse(m.minute_ts),
+        state: m.state,
+        avgScore: m.avg_score,
+      })),
+    };
+  },
+};

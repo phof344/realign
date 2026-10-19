@@ -663,12 +663,14 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 20 — Today dashboard & live view
 **Goal:** An at-a-glance view of how today is going.
-- [ ] A live posture score gauge and current state, with an optional mini camera preview and skeleton (toggle).
-- [ ] Today's cards: sitting time, good-posture %, breaks taken, eye rests, water progress, and streak.
-- [ ] A timeline strip of posture state across the day.
-- [ ] Quick actions: start break, recalibrate, pause.
+- [x] A live posture score gauge and current state, with an optional mini camera preview and skeleton (toggle). → `pages/Today.tsx`
+- [x] Today's cards: sitting time, good-posture %, breaks taken, eye rests, water progress, and streak. → from SQLite (`todayRepo.stats`, refreshed every 30 s) plus the live session; **streak card waits for Phase 23**
+- [x] A timeline strip of posture state across the day. → 5-minute blocks from the first monitored minute
+- [x] Quick actions: start break, recalibrate, pause.
 
 **Done when:** the dashboard updates in real time and matches the stored data.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. Live parts (score, state, session time) update several times a second; stored figures refresh every 30 s. **Not verified (tests skipped):** the page against real stored data.
 
 #### Phase 21 — History & progress charts
 **Goal:** Show improvement over time.
