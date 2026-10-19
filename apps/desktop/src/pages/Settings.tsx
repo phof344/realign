@@ -29,6 +29,7 @@ import {
   type GpuPreference,
 } from "@/perf/gpu";
 import { crashReportingAvailable } from "@/diagnostics/crash-reporting";
+import { useAuth } from "@/account/auth";
 import { setAlphaSurveys, useAlphaSurveys } from "@/alpha/surveys";
 import { resetAllSettings } from "@/settings/reset";
 import {
@@ -588,6 +589,25 @@ function AlphaRow() {
   );
 }
 
+function AccountSection() {
+  const auth = useAuth();
+  const [title, hint] =
+    auth.status === "signed-in"
+      ? [`Signed in as ${auth.user?.email ?? "you"}`, "Sync across PCs arrives in the next update."]
+      : auth.status === "unavailable"
+        ? ["Accounts not set up", "This build has no Supabase project configured."]
+        : ["Not signed in", "Optional. Sign in to sync settings and history across your PCs."];
+  return (
+    <Section id="account" title="Account">
+      <Row title={title} hint={hint}>
+        <Button size="sm" variant="outline" asChild>
+          <Link to="/account">{auth.status === "signed-in" ? "Manage" : "Go to Account"}</Link>
+        </Button>
+      </Row>
+    </Section>
+  );
+}
+
 function UpdatesRow() {
   const { channel, status } = useUpdates();
   const line =
@@ -745,13 +765,7 @@ export default function Settings() {
       <RemindersSection />
       <StartupSection />
       <PrivacySection />
-      <Section id="account" title="Account">
-        <Row title="Not signed in" hint="Sign in to sync settings and history across your PCs.">
-          <Button size="sm" variant="outline" asChild>
-            <Link to="/account">Go to Account</Link>
-          </Button>
-        </Row>
-      </Section>
+      <AccountSection />
       <AboutSection />
       <ResetCard />
     </main>

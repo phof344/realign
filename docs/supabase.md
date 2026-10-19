@@ -100,3 +100,45 @@ rows.
    tables.
 3. Before anything destructive (dropping or renaming a column, rewriting data), download a
    backup (Database › Backups), then `pnpm db:push:dry`, then `pnpm db:push`.
+
+## Sign-in (Phase 29)
+
+The desktop app signs in with supabase-js using the **PKCE** flow. Every email link and the
+Google flow come back through the `realign://auth-callback` deep link
+(`tauri-plugin-deep-link`). Tokens are stored in the **Windows Credential Manager**
+(`src-tauri/src/secure_store.rs`), split into chunks because one credential holds at most
+2,560 bytes. Look for `com.realign.app` entries under Windows Credentials.
+
+Auth settings are in `supabase/config.toml` and were pushed on 2026-10-19:
+
+| Setting | Value |
+| --- | --- |
+| Site URL | `realign://auth-callback` |
+| Redirect URLs | `realign://auth-callback`, `realign://auth-callback?type=recovery` |
+| Minimum password length | 8 |
+| Email confirmation | On (new accounts confirm before signing in) |
+
+**Changing auth config:** edit `config.toml`, run `pnpm exec supabase config diff`, and push
+with `pnpm exec supabase config push` only when the diff shows just your change. `config.toml`
+is set to match the project's current values elsewhere (email frequency, OTP length, MFA, pooler,
+vector storage), so a push doesn't silently reset them.
+
+### Turning on Google sign-in (you)
+
+1. In Google Cloud Console › APIs & Services:
+   - Set up the **OAuth consent screen** (External; app name Re:Align; your support email).
+   - Then **Credentials › Create credentials › OAuth client ID**:
+     - Type: **Web application**
+     - Authorised redirect URI: `https://mwwuwftqtqptbtnbyeuz.supabase.co/auth/v1/callback`
+2. In the Supabase dashboard › Authentication › Sign In / Providers › **Google**: turn it on
+   and paste the client ID and secret. Google isn't declared in `config.toml`, so a later
+   `config push` won't switch it off.
+3. In the app: Account › **Continue with Google** opens the browser and comes back signed in.
+
+### Email sending
+
+Supabase's built-in email service only sends a few emails an hour, and only to addresses in
+your Supabase organization's team unless you set up custom SMTP (Authentication › Emails ›
+SMTP settings). That's fine for development. Before testers sign up, configure an SMTP provider
+(e.g. Resend or Brevo free tiers).
+

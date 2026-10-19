@@ -790,14 +790,17 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 29 — Authentication in desktop
 **Goal:** Sign in from a desktop app securely.
-- [ ] Email + password, and magic link.
-- [ ] Google OAuth using PKCE, with the system browser and a `realign://auth-callback` deep link (`tauri-plugin-deep-link`).
-- [ ] Store tokens in the **Windows Credential Manager** (the Rust `keyring` crate), not localStorage.
-- [ ] Refresh tokens and handle sign-out.
-- [ ] Accounts are **optional**: the app stays fully usable signed-out, and you can sign up later.
-- [ ] Account screens: sign in, sign up, forgot password.
+- [x] Email + password, and magic link. → supabase-js (`src/account/`); sign-up asks for email confirmation; "Email me a sign-in link instead"; friendly error messages
+- [x] Google OAuth using PKCE, with the system browser and a `realign://auth-callback` deep link (`tauri-plugin-deep-link`). → all flows use PKCE; the callback is handled whether the app was running (forwarded by single-instance) or started by the link; each code is used once; **you still need to create the Google OAuth client** (docs/supabase.md)
+- [x] Store tokens in the **Windows Credential Manager** (the Rust `keyring` crate), not localStorage. → `secure_store.rs`, values split into ≤2,000-byte chunks (one credential holds 2,560); only `sb-*` keys allowed
+- [x] Refresh tokens and handle sign-out. → supabase-js auto-refresh in the always-running main window; "Sign out on this PC" (local scope; data kept)
+- [x] Accounts are **optional**: the app stays fully usable signed-out, and you can sign up later. → nothing else depends on sign-in; without the Supabase settings the Account page explains it isn't set up
+- [x] Account screens: sign in, sign up, forgot password. → plus "Set a new password" after a reset link, and a signed-in view; Settings › Account shows the status
+- Supabase auth config pushed from `supabase/config.toml`: site URL and redirect URLs `realign://auth-callback`, minimum password 8, email confirmation on
 
 **Done when:** you can sign in with Google and email, sessions survive restarts, and tokens live in the Credential Manager.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass; auth config is live (a fresh `config diff` shows no differences). **Waiting on you:** the anon key in `apps/desktop/.env.local`, the Google OAuth client (docs/supabase.md), and custom SMTP before testers sign up. **Not verified (tests skipped):** no sign-in has been tried; deep links, Credential Manager storage and session restore across restarts are untested.
 
 #### Phase 30 — Sync engine
 **Goal:** History and settings follow you across PCs, offline-tolerant.

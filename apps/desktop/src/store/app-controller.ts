@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { PostureState } from "@realign/shared-types";
+import { startAuth } from "@/account/auth";
 import { startProgress } from "@/achievements/progress";
 import { startAlphaSurveys } from "@/alpha/surveys";
 import { getCameraService } from "@/camera/use-camera";
@@ -77,6 +78,7 @@ export function startAppController(): void {
   nudgeManager.start();
   reminderManager.start();
   startProgress();
+  startAuth();
   startAlphaSurveys();
   startCrashReporting();
   void startUpdates();

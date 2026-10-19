@@ -6,6 +6,7 @@ mod overlay;
 mod permissions;
 mod power;
 mod reminder;
+mod secure_store;
 mod share;
 mod startup;
 mod tray;
@@ -34,6 +35,8 @@ pub fn run() {
                 .build(),
         )
         .plugin(diagnostics::plugin())
+        // After single-instance: a realign:// link opened while the app runs is forwarded to it.
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::PendingUpdate::default())
@@ -52,6 +55,14 @@ pub fn run() {
                 log::error!("database backup failed: {e}");
             }
             window::create_main(app.handle())?;
+            // Sign-in links (realign://auth-callback). The installer registers the scheme too;
+            // registering here also covers dev builds and moved installs.
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                if let Err(e) = app.deep_link().register_all() {
+                    log::warn!("couldn't register the realign:// link handler: {e}");
+                }
+            }
             tray::setup(app.handle())?;
             startup::mark_tray();
             overlay::setup(app.handle())?;
@@ -73,6 +84,9 @@ pub fn run() {
             reminder::open_main,
             share::save_image,
             gpu::gpu_info,
+            secure_store::secure_get,
+            secure_store::secure_set,
+            secure_store::secure_remove,
             updates::check_update,
             updates::install_update,
             diagnostics::take_crash_report,

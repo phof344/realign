@@ -5,12 +5,12 @@ import { useCalibrations } from "@/posture/calibration-store";
 import { startAppController } from "@/store/app-controller";
 import { useAppStore } from "@/store/app-store";
 import Calibrations from "@/pages/Calibrations";
-import ComingSoon from "@/pages/ComingSoon";
 import Reminders from "@/pages/Reminders";
 import Settings from "@/pages/Settings";
 import Today from "@/pages/Today";
 
 // Pages opened now and then load on first visit, so they cost no memory until used (Phase 24).
+const Account = lazy(() => import("@/pages/Account"));
 const AlphaSurvey = lazy(() => import("@/pages/AlphaSurvey"));
 const Achievements = lazy(() => import("@/pages/Achievements"));
 const CameraDebug = lazy(() => import("@/pages/CameraDebug"));
@@ -57,14 +57,7 @@ export default function App() {
             <Route path="reminders" element={<Reminders />} />
             <Route path="stretches" element={<StretchesRoute />} />
             <Route path="settings" element={<Settings />} />
-            <Route
-              path="account"
-              element={
-                <ComingSoon title="Account" phase="Phase 29">
-                  Sign in to sync your settings and history across PCs.
-                </ComingSoon>
-              }
-            />
+            <Route path="account" element={<Account />} />
             <Route path="calibrations" element={<CalibrationsRoute />} />
             <Route path="debug" element={<CameraDebug />} />
             <Route path="feedback" element={<Feedback />} />
