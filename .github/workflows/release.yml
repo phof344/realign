@@ -1,0 +1,101 @@
+name: Release
+
+# Push a tag like v0.2.0-alpha.1, v0.2.0-beta.1 or v0.2.0 to build, sign and publish
+# (docs/releasing.md). The version in apps/desktop/package.json must match the tag.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish (Windows)
+    runs-on: windows-latest
+    env:
+      RELEASES_REPO: alchemistUser/realign-releases
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+
+      - name: Version and channel from the tag
+        id: meta
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          $pkg = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
+          if ($pkg -ne $version) { throw "Tag v$version doesn't match package.json version $pkg" }
+          if ($version -match "-alpha") { $channel = "alpha"; $fanout = "alpha" }
+          elseif ($version -match "-beta") { $channel = "beta"; $fanout = "alpha beta" }
+          else { $channel = "stable"; $fanout = "alpha beta stable" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "channel=$channel" >> $env:GITHUB_OUTPUT
+          "fanout=$fanout" >> $env:GITHUB_OUTPUT
+
+      - run: pnpm install --frozen-lockfile
+
+      # Code signing (docs/code-signing.md). Skipped until the Azure secrets exist; unsigned
+      # builds still install, with a SmartScreen warning.
+      - name: Set up Azure Trusted Signing
+        id: signing
+        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
+        shell: pwsh
+        run: |
+          cargo install trusted-signing-cli --locked
+          $cmd = "trusted-signing-cli -e ${{ vars.AZURE_SIGNING_ENDPOINT }} -a ${{ vars.AZURE_SIGNING_ACCOUNT }} -c ${{ vars.AZURE_CERT_PROFILE }} -d Re:Align %1"
+          $config = @{ bundle = @{ windows = @{ signCommand = $cmd } } } | ConvertTo-Json -Depth 5 -Compress
+          Set-Content -Path sign-config.json -Value $config
+          "args=--config ../../sign-config.json" >> $env:GITHUB_OUTPUT
+
+      - name: Build installer
+        working-directory: apps/desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+        run: pnpm tauri build ${{ steps.signing.outputs.args }}
+
+      - name: Updater manifest
+        id: files
+        shell: pwsh
+        run: |
+          $v = "${{ steps.meta.outputs.version }}"
+          $exe = "apps/desktop/src-tauri/target/release/bundle/nsis/ReAlign_${v}_x64-setup.exe"
+          if (-not (Test-Path $exe)) { throw "Installer not found: $exe" }
+          node apps/desktop/scripts/update-manifest.mjs $v $exe latest.json "See https://github.com/$env:RELEASES_REPO/releases/tag/v$v"
+          "exe=$exe" >> $env:GITHUB_OUTPUT
+
+      - name: Publish to the releases repo
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          $v = "${{ steps.meta.outputs.version }}"
+          $exe = "${{ steps.files.outputs.exe }}"
+          $pre = if ("${{ steps.meta.outputs.channel }}" -eq "stable") { "--latest" } else { "--prerelease" }
+          gh release create "v$v" $exe "$exe.sig" --repo $env:RELEASES_REPO --title "Re:Align $v" --notes "Re:Align $v (${{ steps.meta.outputs.channel }})" $pre
+          # Each channel's manifest lives on a fixed release; stable builds also reach beta and
+          # alpha testers, beta builds also reach alpha testers.
+          foreach ($c in "${{ steps.meta.outputs.fanout }}".Split(" ")) {
+            gh release view "channel-$c" --repo $env:RELEASES_REPO *> $null
+            if ($LASTEXITCODE -ne 0) {
+              gh release create "channel-$c" --repo $env:RELEASES_REPO --title "Update channel: $c" --notes "Holds latest.json for the $c channel. Don't delete." --prerelease --latest=false
+            }
+            gh release upload "channel-$c" latest.json --repo $env:RELEASES_REPO --clobber
+          }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "ReAlign",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "com.realign.app",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -27,13 +27,42 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true,
+    "publisher": "Re:Align Team",
+    "copyright": "© 2026 Re:Align Team",
+    "category": "HealthcareAndFitness",
+    "shortDescription": "Posture coach for students, using your webcam",
+    "longDescription": "Re:Align watches your posture through the webcam on your own PC and nudges you to sit tall, take breaks, rest your eyes and drink water. Video never leaves your computer.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "./installer/hooks.nsh",
+        "startMenuFolder": "Re:Align"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE2OENEMDRFQjMxMTJGOTMKUldTVEx4R3pUdENNcHVhTksyc3JyZ0R3N08ydkl6dld3R0swNzc3Q1N0R24zZjNKQWU1RVFXQ0YK",
+      "endpoints": [
+        "https://github.com/alchemistUser/realign-releases/releases/download/channel-stable/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

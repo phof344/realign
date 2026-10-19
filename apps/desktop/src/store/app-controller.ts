@@ -4,6 +4,7 @@ import type { PostureState } from "@realign/shared-types";
 import { startProgress } from "@/achievements/progress";
 import { getCameraService } from "@/camera/use-camera";
 import { startCrashReporting } from "@/diagnostics/crash-reporting";
+import { startUpdates } from "@/updates/updates";
 import { nudgeManager } from "@/nudges/nudge-manager";
 import { getPoseEngine } from "@/pose/use-pose";
 import { reminderManager } from "@/reminders/reminder-manager";
@@ -76,6 +77,7 @@ export function startAppController(): void {
   reminderManager.start();
   startProgress();
   startCrashReporting();
+  void startUpdates();
 
   // ---- PC locked / screen off (Rust watches Windows; Phase 24) ----
   let systemHold: SystemHold | null = null;

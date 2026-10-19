@@ -5,6 +5,7 @@ import AchievementToast from "@/components/AchievementToast";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import PageError from "@/components/PageError";
 import TipsTour from "@/components/TipsTour";
+import UpdateBanner from "@/components/UpdateBanner";
 import { useProgress } from "@/achievements/progress";
 import { Button } from "@/components/ui/button";
 import { usePostureMonitor } from "@/posture/posture-monitor";
@@ -138,6 +139,7 @@ export default function AppLayout() {
       </aside>
       <div className="grid content-start gap-0">
         <div className="px-6 pt-4 empty:hidden">
+          <UpdateBanner />
           <RecalibrateBanner />
         </div>
         {unmountPage ? null : (

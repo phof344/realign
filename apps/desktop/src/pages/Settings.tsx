@@ -30,6 +30,14 @@ import {
 } from "@/perf/gpu";
 import { crashReportingAvailable } from "@/diagnostics/crash-reporting";
 import { resetAllSettings } from "@/settings/reset";
+import {
+  CHANNELS,
+  checkForUpdate,
+  installUpdate,
+  setChannel,
+  useUpdates,
+  type Channel,
+} from "@/updates/updates";
 import { useAppStore, type Theme } from "@/store/app-store";
 import { cn } from "@/lib/utils";
 
@@ -547,6 +555,7 @@ function AboutSection() {
       <Row title={`Re:Align ${version ?? ""}`} hint="Wellness guidance, not a medical device.">
         <span />
       </Row>
+      <UpdatesRow />
       <StartupRow />
       <LogsRow />
       <Row title="Your data" hint={dbPath ?? "…"}>
@@ -562,6 +571,55 @@ function AboutSection() {
         </Button>
       </Row>
     </Section>
+  );
+}
+
+function UpdatesRow() {
+  const { channel, status } = useUpdates();
+  const line =
+    status.kind === "checking"
+      ? "Checking…"
+      : status.kind === "up-to-date"
+        ? "You're on the latest version."
+        : status.kind === "available"
+          ? `Version ${status.info.version} is available.`
+          : status.kind === "installing"
+            ? `Installing ${status.info.version}…`
+            : status.kind === "error"
+              ? status.message
+              : "Checked a minute after start and every 6 hours. Nothing installs without your OK.";
+  return (
+    <Row title="Updates" hint={line}>
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          id="settings-update-channel"
+          aria-label="Update channel"
+          className="h-8 rounded-md border bg-card px-2 text-sm"
+          value={channel}
+          onChange={(e) => setChannel(e.target.value as Channel)}
+        >
+          {CHANNELS.map(([c, label]) => (
+            <option key={c} value={c}>
+              {label}
+            </option>
+          ))}
+        </select>
+        {status.kind === "available" ? (
+          <Button size="sm" onClick={() => void installUpdate()}>
+            Install and restart
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={status.kind === "checking" || status.kind === "installing"}
+            onClick={() => void checkForUpdate()}
+          >
+            Check now
+          </Button>
+        )}
+      </div>
+    </Row>
   );
 }
 

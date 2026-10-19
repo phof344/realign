@@ -9,6 +9,7 @@ mod reminder;
 mod share;
 mod startup;
 mod tray;
+mod updates;
 mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -34,6 +35,8 @@ pub fn run() {
         )
         .plugin(diagnostics::plugin())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::PendingUpdate::default())
         .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_sql::Builder::new()
@@ -70,6 +73,8 @@ pub fn run() {
             reminder::open_main,
             share::save_image,
             gpu::gpu_info,
+            updates::check_update,
+            updates::install_update,
             diagnostics::take_crash_report,
             diagnostics::recent_logs,
             diagnostics::log_folder,

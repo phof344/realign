@@ -745,16 +745,18 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 26 — Packaging, signing & auto-update
 **Goal:** An installer that real users trust.
-- [ ] A Tauri NSIS installer (per-user install, so no admin is needed) that bundles or bootstraps WebView2.
-- [ ] Code signing:
+- [x] A Tauri NSIS installer (per-user install, so no admin is needed) that bundles or bootstraps WebView2. → `bundle.targets: nsis`, `installMode: currentUser`, embedded WebView2 bootstrapper, version read from `apps/desktop/package.json`
+- [x] Code signing: → evaluated in `docs/code-signing.md`: closed alpha ships unsigned (testers get "More info → Run anyway" instructions); Azure Trusted Signing eligibility is the open question, OV certificate with cloud signing is the fallback; CI signs automatically once the Azure secrets/variables exist
   - Evaluate **Azure Trusted Signing** (low monthly cost) vs an OV certificate.
   - Without signing, users will see SmartScreen warnings.
-- [ ] Auto-update with `tauri-plugin-updater` and signed update manifests hosted on GitHub Releases.
-- [ ] Release channels: `alpha`, `beta`, and `stable`.
-- [ ] A CI release workflow triggered by a tag: build, sign, publish.
-- [ ] A clean uninstall that offers to keep or delete local data.
+- [x] Auto-update with `tauri-plugin-updater` and signed update manifests hosted on GitHub Releases. → hosted in a separate **public** repo `alchemistUser/realign-releases` (the source repo is private); checked a minute after start and every 6 h; "Update ready" banner + Settings › About › Updates; installs only on click; updater key generated at `~/.tauri/realign-updater.key` (back it up!)
+- [x] Release channels: `alpha`, `beta`, and `stable`. → one `channel-<name>/latest.json` per channel; stable builds also reach beta/alpha, beta builds reach alpha; pre-release builds default to their own channel
+- [x] A CI release workflow triggered by a tag: build, sign, publish. → `.github/workflows/release.yml` on `v*` tags; `docs/releasing.md` has the one-time setup and steps
+- [x] A clean uninstall that offers to keep or delete local data. → Tauri's uninstaller "Delete the application data" checkbox (settings, history, calibrations, logs, WebView data); `installer/hooks.nsh` also removes the start-at-login entry
 
 **Done when:** a tester can install from a link, gets auto-updated to the next version, and can uninstall cleanly.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and a local signed installer build pass. **Waiting on you:** create `realign-releases` (public), add the `RELEASES_TOKEN` and `TAURI_SIGNING_PRIVATE_KEY` secrets, and back up the updater key. **Not verified (tests skipped):** install, update from one tagged version to the next, and uninstall have not been run; the release workflow has never run.
 
 #### Phase 27 — Closed alpha with interviewees
 **Goal:** Validate the offline MVP with real students from the PDF's interviews.
