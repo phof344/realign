@@ -386,16 +386,16 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 2 — Technical spikes (de-risking)
 **Goal:** Prove the risky parts work **before** building on them. Keep spike code throwaway.
-- [ ] **Spike A — Camera in WebView2:** `getUserMedia` works inside Tauri, lists devices, and shows the permission prompt.
-- [ ] **Spike B — MediaPipe in WebView2:** Pose Landmarker runs on the GPU delegate. Measure fps and latency.
-- [ ] **Spike C — Background throttling (most important):** hide the window to the tray and check inference keeps running at 3–5 fps.
-  - Try Tauri's window `backgroundThrottling` config and WebView2 flags.
-  - If it's throttled, test a hidden 1×1 window, or move inference to a worker that's kept alive.
-- [ ] **Spike D — Resources:** measure CPU, GPU, and RAM at 3 fps vs 15 fps, with the lite model vs the full model.
-- [ ] **Spike E — Overlay:** a transparent, always-on-top, click-through window that draws a glow at the screen edge.
-- [ ] **Spike F — Fullscreen detection:** call `SHQueryUserNotificationState` from Rust.
-- [ ] Write the results to `docs/spikes.md`.
-- [ ] **Decision gate:** if Spike C fails, switch the plan to **Rust-side inference** (the `nokhwa` crate for the camera, `ort` ONNX Runtime with a converted pose model) and adjust Phases 5–6.
+- [x] **Spike A — Camera in WebView2:** `getUserMedia` works inside Tauri, lists devices, and shows the permission prompt. → ✅ works; WebView2 shows its own prompt per origin (Phase 5: grant the camera in Rust instead)
+- [x] **Spike B — MediaPipe in WebView2:** Pose Landmarker runs on the GPU delegate. Measure fps and latency. → ✅ lite/GPU about 18 ms per frame, steady target fps, loads in under 0.7 s
+- [x] **Spike C — Background throttling (most important):** hide the window to the tray and check inference keeps running at 3–5 fps. → ✅ **no throttling**: 5.0 fps for 7 min hidden, live frames
+  - Try Tauri's window `backgroundThrottling` config and WebView2 flags. → the config is unsupported on Windows; flags not needed
+  - If it's throttled, test a hidden 1×1 window, or move inference to a worker that's kept alive. → not needed
+- [x] **Spike D — Resources:** measure CPU, GPU, and RAM at 3 fps vs 15 fps, with the lite model vs the full model. → CPU 2–5% ✅; RAM 290–330 MB ❌ (target 250); WebView2 defaults to the NVIDIA GPU
+- [x] **Spike E — Overlay:** a transparent, always-on-top, click-through window that draws a glow at the screen edge. → ✅ works (must be an `async` command; 1 px shorter than the monitor)
+- [x] **Spike F — Fullscreen detection:** call `SHQueryUserNotificationState` from Rust. → ✅ fullscreen detected within about 1 s (DND/presentation not yet tested)
+- [x] Write the results to `docs/spikes.md`. → [docs/spikes.md](docs/spikes.md)
+- [x] **Decision gate:** if Spike C fails, switch the plan to **Rust-side inference** (the `nokhwa` crate for the camera, `ort` ONNX Runtime with a converted pose model) and adjust Phases 5–6. → **Spike C passed: inference stays in WebView2**
 
 **Done when:** every spike is documented with numbers and the inference location is confirmed.
 
@@ -900,7 +900,9 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| WebView2 throttles inference while the app is hidden in the tray | Core feature breaks | Spike C in Phase 2; `backgroundThrottling` config; fallback to Rust + ONNX Runtime |
+| ~~WebView2 throttles inference while the app is hidden in the tray~~ | — | **Retired by Phase 2 Spike C**: no throttling seen over 7 min hidden |
+| Memory over budget (290–330 MB vs 250 MB) | Heavier than promised; matters on 8 GB laptops | Phase 2 found it; trim in Phase 24 or revise target S5 (see docs/spikes.md) |
+| WebView2 uses the discrete NVIDIA GPU by default | Battery drain on hybrid laptops | `--force_low_power_gpu` works (+130 MB RAM); decide in Phase 24 with battery measurements |
 | False positives annoy users | Users uninstall | Calibration, hysteresis, minimum durations, sensitivity presets, accuracy harness (Phase 11) |
 | Poor lighting / low-end webcams | Bad accuracy | Framing check, lighting tips, visibility gating, lite model |
 | High CPU/battery use | Users uninstall | Low fps, adaptive fps, pause when away or locked, GPU delegate (Phase 24) |

@@ -1,0 +1,10 @@
+{"label":"R1 lite GPU(nvidia) 5fps visible","processes":9,"seconds":89,"cpu_pct":2.23,"mem_mb_avg":322.6,"mem_mb_max":329.1,"gpu3d_pct":4.2}
+{"label":"R1 lite GPU(nvidia) 5fps hidden early","processes":9,"seconds":80,"cpu_pct":2.15,"mem_mb_avg":325.3,"mem_mb_max":326.8,"gpu3d_pct":4.6}
+{"label":"R1 lite GPU(nvidia) 5fps hidden \u003e5min","processes":9,"seconds":68,"cpu_pct":2.14,"mem_mb_avg":254.5,"mem_mb_max":256.1,"gpu3d_pct":7.7}
+{"label":"D1 lite GPU 5fps | NVIDIA NVIDIA GeForce RTX 3050 Laptop GPU ","processes":9,"seconds":62,"cpu_pct":4.27,"mem_mb_avg":326.8,"mem_mb_max":333,"gpu3d_pct":7.7}
+{"label":"D2 lite GPU 3fps | NVIDIA NVIDIA GeForce RTX 3050 Laptop GPU ","processes":9,"seconds":60,"cpu_pct":3.68,"mem_mb_avg":324.4,"mem_mb_max":330.2,"gpu3d_pct":5.7}
+{"label":"D3 lite GPU 15fps | NVIDIA NVIDIA GeForce RTX 3050 Laptop GPU ","processes":9,"seconds":60,"cpu_pct":4.86,"mem_mb_avg":323,"mem_mb_max":329.5,"gpu3d_pct":12.6}
+{"label":"D4 full GPU 5fps | NVIDIA NVIDIA GeForce RTX 3050 Laptop GPU ","processes":9,"seconds":60,"cpu_pct":3.33,"mem_mb_avg":293.8,"mem_mb_max":297.5,"gpu3d_pct":7.4}
+{"label":"D5 lite CPU 5fps | NVIDIA NVIDIA GeForce RTX 3050 Laptop GPU ","processes":9,"seconds":60,"cpu_pct":3.85,"mem_mb_avg":295.1,"mem_mb_max":297.3,"gpu3d_pct":3.5}
+{"label":"D6 lite GPU 5fps low-power-gpu | Intel Intel","processes":9,"seconds":60,"cpu_pct":4.9,"mem_mb_avg":455.4,"mem_mb_max":458.8,"gpu3d_pct":12.2}
+{"label":"B0 idle baseline (no camera, no pose)","processes":7,"seconds":54,"cpu_pct":1.19,"mem_mb_avg":145.2,"mem_mb_max":160.8,"gpu3d_pct":1.7}

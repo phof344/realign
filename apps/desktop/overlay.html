@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Re:Align overlay</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+      .glow {
+        position: fixed; inset: 0; pointer-events: none;
+        box-shadow: inset 0 0 60px 18px rgba(245, 158, 11, 0.55);
+        animation: breathe 3s ease-in-out infinite;
+      }
+      @keyframes breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+    </style>
+  </head>
+  <body>
+    <div class="glow"></div>
+  </body>
+</html>
