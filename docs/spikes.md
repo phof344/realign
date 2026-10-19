@@ -63,7 +63,7 @@ Tested by hiding the window to the tray with `window.hide()` and default browser
 - The Chromium flags `--disable-background-timer-throttling` etc. were wired up (`SPIKE_NO_THROTTLE=1`) but turned out **not to be needed**.
 - **Not directly verified:** pose *detection* while hidden with a person in view. Nobody was at the desk during the hidden runs, so detection read 0 both before and after hiding.
   - The camera-frame check proves the same live frames reach the model, so this is very likely fine.
-  - Confirm with a person in view at the start of Phase 6.
+  - **Verified in Phase 6:** with a person in view and the window hidden for 20 s, the person was detected in 40 of 40 samples at 5 fps.
 
 ### D — Resource use (CPU · private memory · GPU 3D) ⚠️
 Whole process tree: `desktop.exe` plus every WebView2 child, about 60 s each, window visible unless noted. Nobody was in view, so MediaPipe ran its person detector each frame but not the landmark stage.

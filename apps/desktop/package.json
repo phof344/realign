@@ -4,13 +4,16 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/prepare-mediapipe.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/prepare-mediapipe.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "tauri": "tauri"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.1.1",
     "@realign/posture-core": "workspace:*",
     "@realign/shared-types": "workspace:*",
     "@realign/ui": "workspace:*",

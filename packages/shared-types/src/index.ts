@@ -11,3 +11,24 @@ export interface Point2 {
   x: number;
   y: number;
 }
+
+/** One MediaPipe pose landmark: x/y normalized to the image, z relative depth, visibility 0–1. */
+export interface Landmark extends Point2 {
+  z: number;
+  visibility: number;
+}
+
+/** A landmark after smoothing. `visible` is false when its visibility is too low to trust. */
+export interface SmoothedLandmark extends Landmark {
+  visible: boolean;
+}
+
+/** One analysed camera frame. */
+export interface PoseFrame {
+  /** When the frame was grabbed (ms, performance.now clock). */
+  timestamp: number;
+  /** The 33 MediaPipe pose landmarks, or null when nobody is in view. */
+  landmarks: SmoothedLandmark[] | null;
+  /** Time the model took on this frame. */
+  inferenceMs: number;
+}

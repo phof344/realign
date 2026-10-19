@@ -16,6 +16,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Brand theme tokens (Align Teal, Glow Amber, Soft Coral; light and dark) and the Plus Jakarta Sans font, bundled offline (Phase 4).
 - Camera pipeline: camera service with device memory, default fallback, error handling, busy-retry and unplug recovery; throttled frame grabber (15/5 fps); camera debug page (Phase 5).
 - The app grants itself camera access for its own pages, so WebView2 no longer shows a browser-style prompt (Phase 5).
+- Pose detection: MediaPipe Pose in a background worker (GPU with CPU fallback, warm-up at startup), One-Euro smoothing with visibility gating, `onLandmarks` stream, skeleton overlay on the debug page (Phase 6).
+- MediaPipe WASM and pose model are prepared automatically before dev/build and are no longer committed to git (Phase 6).
 
 ### Changed
 - Rust crate renamed from `desktop` to `realign` (binary is now `realign.exe`).

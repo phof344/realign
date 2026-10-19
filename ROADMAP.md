@@ -455,12 +455,13 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 6 — Pose inference integration
 **Goal:** Steady landmarks from frames.
-- [ ] Bundle the MediaPipe Tasks Vision WASM and the pose model locally so it works offline (no CDN).
-- [ ] Run inference in a Web Worker (OffscreenCanvas) so the UI stays responsive.
-- [ ] Use the GPU delegate, falling back to CPU.
-- [ ] Apply a One-Euro filter to landmarks and gate on visibility.
-- [ ] Draw a skeleton overlay on the debug page.
-- [ ] Expose a typed event stream: `onLandmarks(frame)`.
+- [x] Bundle the MediaPipe Tasks Vision WASM and the pose model locally so it works offline (no CDN). → `scripts/prepare-mediapipe.mjs` (pre-dev/pre-build): ES-module SIMD WASM from node_modules + versioned model with pinned SHA-256; git-ignored
+- [x] Run inference in a Web Worker (OffscreenCanvas) so the UI stays responsive. → 0 long main-thread tasks measured while running
+- [x] Use the GPU delegate, falling back to CPU. → GPU works in the worker: ~17 ms/frame; model warm-up at startup
+- [x] Apply a One-Euro filter to landmarks and gate on visibility. → `posture-core` (`LandmarkSmoother`, visibility < 0.5 flagged)
+- [x] Draw a skeleton overlay on the debug page.
+- [x] Expose a typed event stream: `onLandmarks(frame)`. → `PoseEngine.onLandmarks`, `PoseFrame` type in shared-types
+- [x] (from Phase 2) Confirm detection while the window is hidden, with a person in view. → person detected in 40/40 samples over 20 s hidden, 5 fps
 
 **Done when:** the debug page shows a stable skeleton at the target fps, with inference off the main thread.
 
