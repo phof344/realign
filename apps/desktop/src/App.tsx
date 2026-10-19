@@ -3,9 +3,11 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import AppLayout from "@/components/AppLayout";
 import { useCalibrations } from "@/posture/calibration-store";
 import { startAppController } from "@/store/app-controller";
+import { useAppStore } from "@/store/app-store";
 import CameraDebug from "@/pages/CameraDebug";
 import Calibrations from "@/pages/Calibrations";
 import ComingSoon from "@/pages/ComingSoon";
+import Onboarding from "@/pages/Onboarding";
 import Reminders from "@/pages/Reminders";
 import Settings from "@/pages/Settings";
 import Stretches from "@/pages/Stretches";
@@ -24,8 +26,11 @@ function StretchesRoute() {
   return <Stretches key={key} />;
 }
 
+/** Start page: setup on first run, then Today (or Calibrations if setup was skipped). */
 function Home() {
   const { active } = useCalibrations();
+  const onboarded = useAppStore((s) => s.onboarding.done);
+  if (!onboarded) return <Navigate to="/welcome" replace />;
   return <Navigate to={active ? "/today" : "/calibrations"} replace />;
 }
 
@@ -36,6 +41,7 @@ export default function App() {
   return (
     <HashRouter>
       <Routes>
+        <Route path="welcome" element={<Onboarding />} />
         <Route element={<AppLayout />}>
           <Route index element={<Home />} />
           <Route path="today" element={<Today />} />

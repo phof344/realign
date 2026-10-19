@@ -30,6 +30,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Stretches: 8 short desk stretches in 3 guided routines with an animated figure, countdown and steps; reachable from the break card and the tray (Phase 16).
 - Hydration: daily goal (manual or from body weight), one-click logging from the tray, the Ctrl+Alt+W hotkey, cup buttons and the reminder card, a water reminder only when you're at your desk, below goal and haven't logged for a while, and a progress ring on Today (Phase 17).
 - Settings: one page with Camera (device, battery saver), Posture (sensitivity, wait, which issues to watch, recalibrate), Nudges, a Reminders summary, Startup & look, Privacy (pause, crash-report opt-in), Account and About (version, data folder); "Reset to defaults" keeps calibrations and history (Phase 18).
+- Onboarding: first-run setup (welcome, how it works and privacy promise, camera, framing check and calibration, goals, nudge preview, start at login, done), skippable and resumable, re-runnable from Settings; consent recorded with a version and time; first-day tips (Phase 19).
 
 ### Changed
 - Calibrations, posture settings, theme and water are stored in SQLite instead of localStorage; existing data is imported once (Phase 13).

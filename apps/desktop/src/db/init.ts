@@ -22,8 +22,8 @@ export async function initDatabase(): Promise<void> {
     postureMonitor.hydrate(),
     nudgeManager.hydrate(),
     reminderManager.hydrate(),
-    hydrateAppStore(),
   ]);
+  await hydrateAppStore(calibrationStore.active !== null);
 
   setTimeout(() => {
     postureRepo

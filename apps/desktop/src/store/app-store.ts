@@ -10,6 +10,17 @@ const THEME_KEY = "theme";
 const HYDRATION_KEY = "hydration";
 const CAMERA_KEY = "camera";
 const PRIVACY_KEY = "privacy";
+const ONBOARDING_KEY = "onboarding";
+const TIPS_KEY = "tips_tour";
+const CONSENT_KEY = "consent";
+/** Bump when the privacy promise shown during onboarding changes meaningfully. */
+export const CONSENT_VERSION = 1;
+
+export interface OnboardingState {
+  done: boolean;
+  /** Step to resume at (0-based). */
+  step: number;
+}
 
 export interface CameraSettings {
   /** On battery, analyse at the low background rate even with the window open. */
@@ -74,6 +85,9 @@ export interface AppState {
   privacy: PrivacySettings;
   /** Running on battery right now (from the Battery Status API, when available). */
   onBattery: boolean;
+  onboarding: OnboardingState;
+  /** First-day tips already seen (or dismissed). */
+  tipsDone: boolean;
   /** Bumped when the tray's "Start break" is used; breaks arrive in Phase 16. */
   breakRequestedAt: number | null;
 
@@ -88,6 +102,10 @@ export interface AppState {
   setCamera(patch: Partial<CameraSettings>): void;
   setPrivacy(patch: Partial<PrivacySettings>): void;
   setOnBattery(onBattery: boolean): void;
+  setOnboarding(patch: Partial<OnboardingState>): void;
+  setTipsDone(done: boolean): void;
+  /** Record that the user accepted the privacy promise (version + time). */
+  recordConsent(): void;
   requestBreak(): void;
 }
 
@@ -104,6 +122,8 @@ export const useAppStore = create<AppState>()(
       camera: DEFAULT_CAMERA,
       privacy: DEFAULT_PRIVACY,
       onBattery: false,
+      onboarding: { done: true, step: 0 },
+      tipsDone: true,
       breakRequestedAt: null,
 
       setWindowVisible: (windowVisible) => set({ windowVisible }),
@@ -140,6 +160,23 @@ export const useAppStore = create<AppState>()(
         save(settingsRepo.set(PRIVACY_KEY, privacy), "privacy settings");
       },
       setOnBattery: (onBattery) => set({ onBattery }),
+      setOnboarding: (patch) => {
+        const onboarding = { ...get().onboarding, ...patch };
+        set({ onboarding });
+        save(settingsRepo.set(ONBOARDING_KEY, onboarding), "onboarding progress");
+      },
+      setTipsDone: (tipsDone) => {
+        set({ tipsDone });
+        save(settingsRepo.set(TIPS_KEY, tipsDone), "tips progress");
+      },
+      recordConsent: () =>
+        save(
+          settingsRepo.set(CONSENT_KEY, {
+            version: CONSENT_VERSION,
+            acceptedAt: new Date().toISOString(),
+          }),
+          "consent",
+        ),
       requestBreak: () => set({ breakRequestedAt: Date.now() }),
     }),
     {
@@ -153,15 +190,18 @@ export const useAppStore = create<AppState>()(
 );
 
 /** Load theme and water from the database (at startup, before the UI renders). */
-export async function hydrateAppStore(): Promise<void> {
-  const [theme, ml, lastWaterAt, hydration, camera, privacy] = await Promise.all([
-    settingsRepo.get<Theme>(THEME_KEY),
-    waterRepo.totalForDay(today()),
-    waterRepo.lastLoggedAt(today()),
-    settingsRepo.get<Partial<HydrationSettings>>(HYDRATION_KEY),
-    settingsRepo.get<Partial<CameraSettings>>(CAMERA_KEY),
-    settingsRepo.get<Partial<PrivacySettings>>(PRIVACY_KEY),
-  ]);
+export async function hydrateAppStore(hasCalibration: boolean): Promise<void> {
+  const [theme, ml, lastWaterAt, hydration, camera, privacy, onboarding, tipsDone] =
+    await Promise.all([
+      settingsRepo.get<Theme>(THEME_KEY),
+      waterRepo.totalForDay(today()),
+      waterRepo.lastLoggedAt(today()),
+      settingsRepo.get<Partial<HydrationSettings>>(HYDRATION_KEY),
+      settingsRepo.get<Partial<CameraSettings>>(CAMERA_KEY),
+      settingsRepo.get<Partial<PrivacySettings>>(PRIVACY_KEY),
+      settingsRepo.get<OnboardingState>(ONBOARDING_KEY),
+      settingsRepo.get<boolean>(TIPS_KEY),
+    ]);
   useAppStore.setState({
     theme: theme ?? "system",
     water: { date: today(), ml },
@@ -169,6 +209,10 @@ export async function hydrateAppStore(): Promise<void> {
     hydration: { ...DEFAULT_HYDRATION, ...hydration },
     camera: { ...DEFAULT_CAMERA, ...camera },
     privacy: { ...DEFAULT_PRIVACY, ...privacy },
+    // No record yet = first run, unless this install was set up before onboarding existed
+    // (it already has a calibration): those users shouldn't be sent through setup again.
+    onboarding: onboarding ?? { done: hasCalibration, step: 0 },
+    tipsDone: tipsDone ?? hasCalibration,
   });
 }
 

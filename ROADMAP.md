@@ -640,7 +640,7 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 19 — Onboarding flow
 **Goal:** Go from download to working in under 2 minutes, and build trust.
-- [ ] Steps:
+- [x] Steps: → `pages/Onboarding.tsx` at `/welcome`; steps 4–5 reuse the calibration wizard; goals switch nudges and reminders on/off
   1. Welcome
   2. How it works and privacy promise ("video never leaves your PC")
   3. Camera permission
@@ -650,10 +650,12 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
   7. Nudge style preview (show the glow)
   8. Auto-start opt-in
   9. Done
-- [ ] Skippable or resumable; can be re-run from Settings.
-- [ ] A first-day tips tooltip tour.
+- [x] Skippable or resumable; can be re-run from Settings. → step saved to SQLite; existing installs with a calibration skip it
+- [x] A first-day tips tooltip tour. → 4 tips, outlines what each describes (`TipsTour.tsx`)
 
 **Done when:** a new tester completes onboarding without help in under 2 minutes.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. **Not verified (tests skipped):** the under-2-minute timing with a new tester; that fits the Phase 27 alpha.
 
 ---
 
@@ -868,7 +870,7 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 **Goal:** Launch legally and earn trust.
 - [ ] A privacy policy written for **RA 10173**: data collected (aggregates only), purpose, retention, rights, and contact.
 - [ ] Terms of Service and an **"Not a medical device"** health disclaimer.
-- [ ] A consent record stored at onboarding (version + timestamp).
+- [x] A consent record stored at onboarding (version + timestamp). → saved when "Turn on camera" is pressed (Phase 19); bump `CONSENT_VERSION` when the policy changes
 - [ ] Check whether you need to register with the National Privacy Commission at your scale.
 - [ ] Third-party license notices (MediaPipe Apache 2.0, etc.) on the About screen.
 

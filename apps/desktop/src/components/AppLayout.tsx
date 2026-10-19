@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { NavLink, Outlet, useNavigate } from "react-router";
+import TipsTour from "@/components/TipsTour";
 import { Button } from "@/components/ui/button";
 import { usePostureMonitor } from "@/posture/posture-monitor";
 import { useRecalibrateHint } from "@/posture/use-recalibrate-hint";
@@ -120,6 +121,7 @@ export default function AppLayout() {
           <RecalibrateBanner />
         </div>
         <Outlet />
+        <TipsTour />
       </div>
     </div>
   );

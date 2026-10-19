@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { getVersion } from "@tauri-apps/api/app";
 import { appConfigDir, join } from "@tauri-apps/api/path";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
@@ -337,6 +337,8 @@ function RemindersSection() {
 }
 
 function StartupSection() {
+  const navigate = useNavigate();
+  const setOnboarding = useAppStore((s) => s.setOnboarding);
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
   const [autostart, setAutostart] = useState<boolean | null>(null);
@@ -376,6 +378,18 @@ function StartupSection() {
           options={["system", "light", "dark"]}
           onChange={setTheme}
         />
+      </Row>
+      <Row title="Setup" hint="Go through the first-run steps again (camera, calibration, goals).">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setOnboarding({ done: false, step: 0 });
+            navigate("/welcome");
+          }}
+        >
+          Run setup again
+        </Button>
       </Row>
     </Section>
   );
