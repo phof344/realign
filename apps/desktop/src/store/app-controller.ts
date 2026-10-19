@@ -1,0 +1,138 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { PostureState } from "@realign/shared-types";
+import { getCameraService } from "@/camera/use-camera";
+import { getPoseEngine } from "@/pose/use-pose";
+import { calibrationStore } from "@/posture/calibration-store";
+import { PAUSE_MESSAGES, postureMonitor, type MonitorState } from "@/posture/posture-monitor";
+import { useAppStore, type AppState, type Theme } from "./app-store";
+
+export type TrayState = "good" | "drifting" | "poor" | "paused";
+
+const STATE_LABEL: Record<Exclude<PostureState, "away" | "paused">, string> = {
+  good: "Good posture",
+  drifting: "Drifting",
+  poor: "Sit tall",
+};
+
+function timeLabel(epochMs: number): string {
+  const d = new Date(epochMs);
+  const sameDay = d.toDateString() === new Date().toDateString();
+  const hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return sameDay ? hm : `tomorrow ${hm}`;
+}
+
+/** What the tray (and the sidebar status line) should show. */
+export function statusFor(m: MonitorState, app: AppState): { state: TrayState; label: string } {
+  if (app.pausedUntil)
+    return { state: "paused", label: `Paused until ${timeLabel(app.pausedUntil)}` };
+  if (m.pauseReason) return { state: "paused", label: PAUSE_MESSAGES[m.pauseReason] };
+  if (!m.calibration) return { state: "paused", label: "Not calibrated yet" };
+  if (m.presence.away) return { state: "paused", label: "Away" };
+  const s = m.snapshot;
+  if (!s || s.state === "away" || s.state === "paused") return { state: "paused", label: "Paused" };
+  const score = s.score === null ? "" : ` · ${Math.round(s.score)}`;
+  return { state: s.state, label: `${STATE_LABEL[s.state]}${score}` };
+}
+
+function applyTheme(theme: Theme): void {
+  const dark =
+    theme === "dark" ||
+    (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
+}
+
+let started = false;
+
+/**
+ * Connects the shell to the engines: starts monitoring on launch, honours manual pauses,
+ * slows analysis while the window is hidden, mirrors the state in the tray, and handles
+ * tray menu actions. Runs once for the app's lifetime.
+ */
+export function startAppController(): void {
+  if (started) return;
+  started = true;
+  const camera = getCameraService();
+  const pose = getPoseEngine();
+  const store = useAppStore;
+
+  postureMonitor.start();
+
+  // ---- manual pause ----
+  let resumeTimer: ReturnType<typeof setTimeout> | null = null;
+  const syncPause = () => {
+    const { pausedUntil } = store.getState();
+    if (resumeTimer) clearTimeout(resumeTimer);
+    resumeTimer = null;
+    if (pausedUntil && pausedUntil > Date.now()) {
+      camera.pause();
+      resumeTimer = setTimeout(() => store.getState().resume(), pausedUntil - Date.now());
+    } else {
+      if (pausedUntil) store.getState().resume(); // expired while the app was closed
+      // Only watch automatically once the user has calibrated (they've already used the camera).
+      if (calibrationStore.active && camera.getState().status !== "live") void camera.start();
+    }
+  };
+
+  // ---- window visibility → frame rate ----
+  // WebView2 reports "visible" even when hidden in the tray, so Rust tells us instead.
+  const syncVisibility = (visible: boolean) => {
+    store.getState().setWindowVisible(visible);
+    pose.setMode(visible ? "foreground" : "background");
+  };
+  void invoke<boolean>("is_window_visible").then(syncVisibility, () => {});
+  void listen<boolean>("window-visibility", (e) => syncVisibility(e.payload));
+
+  // ---- tray ----
+  let lastTray = "";
+  const syncTray = () => {
+    const app = store.getState();
+    const { state, label } = statusFor(postureMonitor.getState(), app);
+    const key = `${state}|${label}|${Boolean(app.pausedUntil)}`;
+    if (key === lastTray) return;
+    lastTray = key;
+    invoke("set_tray_state", { state, label, manuallyPaused: Boolean(app.pausedUntil) }).catch(
+      () => {},
+    );
+  };
+  postureMonitor.subscribe(syncTray);
+
+  void listen<string>("tray-action", (e) => {
+    const s = store.getState();
+    switch (e.payload) {
+      case "pause-15":
+        return s.pauseFor(15 * 60_000);
+      case "pause-60":
+        return s.pauseFor(60 * 60_000);
+      case "pause-tomorrow":
+        return s.pauseUntilTomorrow();
+      case "resume":
+        return s.resume();
+      case "water":
+        return s.logWater(250);
+      case "break":
+        return s.requestBreak();
+    }
+  });
+
+  // ---- theme ----
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener("change", () => applyTheme(store.getState().theme));
+
+  // ---- react to store changes ----
+  let prev = store.getState();
+  store.subscribe((next) => {
+    if (next.pausedUntil !== prev.pausedUntil) syncPause();
+    if (next.theme !== prev.theme) applyTheme(next.theme);
+    if (next.pausedUntil !== prev.pausedUntil) syncTray();
+    prev = next;
+  });
+  // When the first calibration is saved, start watching.
+  calibrationStore.subscribe(() => {
+    if (!store.getState().pausedUntil && calibrationStore.active) syncPause();
+  });
+
+  applyTheme(store.getState().theme);
+  syncPause();
+  syncTray();
+}

@@ -1,10 +1,34 @@
 mod permissions;
+mod tray;
+mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Must be first: a second launch just focuses the running app.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            window::show_main(app)
+        }))
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .args([window::AUTOSTART_ARG])
+                .build(),
+        )
         .plugin(tauri_plugin_opener::init())
         .on_permission_request(permissions::on_permission_request)
+        .on_window_event(window::on_window_event)
+        .setup(|app| {
+            tray::setup(app.handle())?;
+            // Launched at login: start quietly in the tray.
+            if std::env::args().any(|a| a == window::AUTOSTART_ARG) {
+                window::hide_main(app.handle());
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            tray::set_tray_state,
+            window::is_window_visible
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

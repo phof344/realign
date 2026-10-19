@@ -40,7 +40,7 @@ export interface CameraServiceOptions {
   preferences: CameraPreferences;
   /** Creates the hidden <video> that frame consumers (pose, Phase 6) read from. */
   createVideo?: () => VideoLike;
-  /** How often to retry while another app holds the camera. */
+  /** How often to retry while another app holds the camera, or after it disconnected. */
   inUseRetryMs?: number;
 }
 
@@ -248,10 +248,14 @@ export class CameraService {
   private fail(error: CameraError): void {
     this.release();
     this.set({ status: "error", error, activeId: null, activeLabel: null, resolution: null });
-    if (error.kind === "in-use" && this.wantLive) {
+    // Busy (Zoom/Meet) or disconnected: keep retrying. After sleep/wake Windows can end the
+    // stream without removing the device, so no "devicechange" ever arrives to restart it.
+    // If the camera is really gone, the retry fails with "not-found" and waits for a device.
+    const retry = error.kind === "in-use" || error.kind === "disconnected";
+    if (retry && this.wantLive) {
       this.retryTimer = setTimeout(() => {
         this.retryTimer = null;
-        if (this.wantLive && this.state.error?.kind === "in-use") void this.start();
+        if (this.wantLive && this.state.error?.kind === error.kind) void this.start();
       }, this.inUseRetryMs);
     }
   }

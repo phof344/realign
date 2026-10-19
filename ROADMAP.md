@@ -308,7 +308,7 @@ Estimates are in **focused work-days** for one developer. Multiply by your real 
 | 8 | Calibration flow | B | 2–3 d |
 | 9 | Classifier, state machine & scoring | B | 3 d |
 | 10 | Presence detection & auto-pause | B | 1–2 d |
-| 11 | Test harness & accuracy evaluation | B | 3 d |
+| 11 | Test harness & accuracy evaluation *(deferred)* | B | 3 d |
 | 12 | App shell: tray, background, autostart | C. Desktop shell | 3 d |
 | 13 | Local database layer | C | 2–3 d |
 | 14 | Session tracking | C | 2 d |
@@ -447,7 +447,7 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 - [x] Remember the chosen device; fall back to the default.
 - [x] Throttle frame grabbing to a configurable fps (background vs foreground). → `FrameTicker`: 15 / 5 fps, measured 15/15 and 5/5 in the real app
 - [x] Handle errors: permission denied, camera in use by another app (Zoom/Meet), no camera. → plus auto-retry every 5 s while busy
-- [x] Release the camera immediately on pause, and show the state in the tray. → release verified; **tray display moves to Phase 12** (no tray yet)
+- [x] Release the camera immediately on pause, and show the state in the tray. → release verified; tray shows "Paused — camera off / in use" since Phase 12
 - [x] Add a debug page with the raw preview, fps counter, and device picker. → `src/pages/CameraDebug.tsx` (the app opens on it until Phase 12)
 - [x] (from Phase 2) Grant the camera in Rust for our own pages instead of WebView2's browser prompt. → `src-tauri/src/permissions.rs`; verified with a fresh WebView2 profile: no prompt
 
@@ -517,13 +517,16 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 11 — Test harness & accuracy evaluation
 **Goal:** Measure accuracy objectively instead of by feel.
+
+> ⏸️ **Deferred (2026-10-19):** tests are skipped for now, so this whole phase waits. Until it's done, the posture limits (Phase 9) are first guesses, Phase 7–10 real-world behaviour is unverified, and **Milestone M1 stays open**. Pick it up before the Phase 27 alpha at the latest.
+
 - [ ] A recording tool in the debug page that saves **landmark sequences** (not video) with manual labels (good/slouch/lean/tilt) to `fixtures/`.
 - [ ] Record about 20 sessions: yourself plus 3–5 friends, different lighting, glasses/no glasses, laptop vs external webcam.
 - [ ] A replay runner that feeds fixtures through the classifier and outputs a confusion matrix and accuracy.
 - [ ] Tune the thresholds and presets against the dataset.
 - [ ] Add a CI regression test: accuracy must not drop below a set floor.
 
-**Done when:** at least 85% agreement on your labeled dataset. ✅ **Milestone M1 — "It sees me".**
+**Done when:** at least 85% agreement on your labeled dataset. ✅ **Milestone M1 — "It sees me".** *(open: phase deferred)*
 
 ---
 
@@ -531,20 +534,22 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 12 — App shell: tray, background, autostart
 **Goal:** Behave like a proper background utility.
-- [ ] A system tray icon whose color shows the state (green/amber/red/grey).
-- [ ] Tray menu:
+- [x] A system tray icon whose color shows the state (green/amber/red/grey). → the logo's two dots, drawn in Rust (`src-tauri/src/tray.rs`); tooltip/status line from the UI
+- [x] Tray menu: → plus "Resume" while paused; manual pauses survive restarts
   - Open dashboard
   - Pause for 15 min / 1 h / until tomorrow
   - Start break
   - Log water
   - Quit
-- [ ] Closing the window hides it to the tray instead of quitting.
-- [ ] Single instance: launching it again focuses the existing window.
-- [ ] Auto-start at login (opt-in during onboarding).
-- [ ] App layout: sidebar navigation, routing (React Router or TanStack Router), and theme switching.
-- [ ] Global state store (Zustand) connected to the engine events.
+- [x] Closing the window hides it to the tray instead of quitting. → hidden window drops analysis to background fps (Rust tells the UI; WebView2 visibility is unreliable)
+- [x] Single instance: launching it again focuses the existing window.
+- [x] Auto-start at login (opt-in during onboarding). → toggle in Settings for now (onboarding is Phase 19); login launches start hidden in the tray
+- [x] App layout: sidebar navigation, routing (React Router or TanStack Router), and theme switching. → React Router 8 (HashRouter), placeholders for later screens, system/light/dark theme
+- [x] Global state store (Zustand) connected to the engine events. → `src/store/` (app store + app controller)
 
 **Done when:** the app runs all day from the tray, survives sleep/wake, and starts at login.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. Camera now retries after a disconnect, which covers sleep/wake. **Not verified (tests skipped):** a full day in the tray, a real sleep/wake cycle, and a login autostart.
 
 #### Phase 13 — Local database layer
 **Goal:** Durable local-first storage.

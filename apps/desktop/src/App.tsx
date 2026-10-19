@@ -1,74 +1,74 @@
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
+import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
+import AppLayout from "@/components/AppLayout";
 import { useCalibrations } from "@/posture/calibration-store";
-import { postureMonitor } from "@/posture/posture-monitor";
-import { useRecalibrateHint } from "@/posture/use-recalibrate-hint";
-import { cn } from "@/lib/utils";
+import { startAppController } from "@/store/app-controller";
 import CameraDebug from "@/pages/CameraDebug";
 import Calibrations from "@/pages/Calibrations";
+import ComingSoon from "@/pages/ComingSoon";
+import Settings from "@/pages/Settings";
+import Today from "@/pages/Today";
 
-type Tab = "calibrations" | "debug";
-
-/** Own component so the 5×/s metrics updates behind the hint only re-render this banner. */
-function RecalibrateBanner({ tab, onCalibrate }: { tab: Tab; onCalibrate: () => void }) {
-  const hint = useRecalibrateHint();
-  if (!hint || (tab === "calibrations" && hint.reason === "none")) return null;
-  return (
-    <div
-      className="mx-6 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary px-4 py-3 text-sm text-secondary-foreground"
-      role="status"
-    >
-      <span>{hint.message}</span>
-      <Button size="sm" onClick={onCalibrate}>
-        {hint.reason === "none" ? "Calibrate" : "Recalibrate"}
-      </Button>
-    </div>
-  );
+/** `/calibrations?new=1` opens straight into the wizard (from the recalibrate banner). */
+function CalibrationsRoute() {
+  const { search, key } = useLocation();
+  const startWizard = new URLSearchParams(search).has("new");
+  return <Calibrations key={key} startWizard={startWizard} />;
 }
 
-/** Temporary shell until real navigation arrives in Phase 12. */
-export default function App() {
+function Home() {
   const { active } = useCalibrations();
+  return <Navigate to={active ? "/today" : "/calibrations"} replace />;
+}
 
-  // The classifier runs app-wide, not just on the debug page.
-  useEffect(() => postureMonitor.start(), []);
-  const [tab, setTab] = useState<Tab>(active ? "debug" : "calibrations");
-  // Bumped to remount the calibrations page straight into the wizard from the banner.
-  const [wizardKey, setWizardKey] = useState(0);
+export default function App() {
+  // Monitoring, tray, pausing and theme run for the app's whole lifetime.
+  useEffect(() => startAppController(), []);
 
   return (
-    <div className="min-h-screen">
-      <nav className="flex items-center gap-1 border-b px-6 py-2 text-sm">
-        <span className="mr-4 font-bold">
-          Re<span className="text-primary">:</span>Align
-        </span>
-        {(["calibrations", "debug"] as const).map((t) => (
-          <button
-            key={t}
-            className={cn(
-              "rounded-md px-3 py-1.5 font-medium capitalize",
-              tab === t ? "bg-secondary text-secondary-foreground" : "text-muted-foreground",
-            )}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
-      </nav>
-
-      <RecalibrateBanner
-        tab={tab}
-        onCalibrate={() => {
-          setTab("calibrations");
-          setWizardKey((k) => k + 1);
-        }}
-      />
-
-      {tab === "calibrations" ? (
-        <Calibrations key={wizardKey} startWizard={wizardKey > 0} />
-      ) : (
-        <CameraDebug />
-      )}
-    </div>
+    <HashRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<Home />} />
+          <Route path="today" element={<Today />} />
+          <Route
+            path="history"
+            element={
+              <ComingSoon title="History" phase="Phase 21">
+                Day, week and month charts of your posture.
+              </ComingSoon>
+            }
+          />
+          <Route
+            path="reminders"
+            element={
+              <ComingSoon title="Reminders" phase="Phase 16">
+                Break, 20-20-20 eye-rest, stretch and water reminders.
+              </ComingSoon>
+            }
+          />
+          <Route
+            path="stretches"
+            element={
+              <ComingSoon title="Stretches" phase="Phase 16">
+                Short guided stretches for your neck, shoulders, wrists and back.
+              </ComingSoon>
+            }
+          />
+          <Route path="settings" element={<Settings />} />
+          <Route
+            path="account"
+            element={
+              <ComingSoon title="Account" phase="Phase 29">
+                Sign in to sync your settings and history across PCs.
+              </ComingSoon>
+            }
+          />
+          <Route path="calibrations" element={<CalibrationsRoute />} />
+          <Route path="debug" element={<CameraDebug />} />
+          <Route path="*" element={<Home />} />
+        </Route>
+      </Routes>
+    </HashRouter>
   );
 }

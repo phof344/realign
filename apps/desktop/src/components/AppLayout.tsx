@@ -1,0 +1,119 @@
+import { useEffect } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router";
+import { Button } from "@/components/ui/button";
+import { usePostureMonitor } from "@/posture/posture-monitor";
+import { useRecalibrateHint } from "@/posture/use-recalibrate-hint";
+import { statusFor, type TrayState } from "@/store/app-controller";
+import { useAppStore } from "@/store/app-store";
+import { cn } from "@/lib/utils";
+
+const MAIN_NAV = [
+  { to: "/today", label: "Today" },
+  { to: "/history", label: "History" },
+  { to: "/reminders", label: "Reminders" },
+  { to: "/stretches", label: "Stretches" },
+  { to: "/settings", label: "Settings" },
+  { to: "/account", label: "Account" },
+];
+const TOOLS_NAV = [
+  { to: "/calibrations", label: "Calibrations" },
+  { to: "/debug", label: "Debug" },
+];
+
+const DOT: Record<TrayState, string> = {
+  good: "bg-good",
+  drifting: "bg-drifting",
+  poor: "bg-poor",
+  paused: "bg-muted-foreground",
+};
+
+function NavItem({ to, label }: { to: string; label: string }) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        cn(
+          "rounded-lg px-3 py-2 text-sm font-medium",
+          isActive
+            ? "bg-card font-bold text-foreground shadow-sm"
+            : "text-muted-foreground hover:text-foreground",
+        )
+      }
+    >
+      {label}
+    </NavLink>
+  );
+}
+
+/** Live status under the nav: the same line the tray shows. */
+function StatusLine() {
+  const monitor = usePostureMonitor();
+  const app = useAppStore();
+  const { state, label } = statusFor(monitor, app);
+  return (
+    <p
+      className="flex items-center gap-2 px-3 text-xs text-muted-foreground"
+      data-testid="status-line"
+    >
+      <span className={cn("size-2 shrink-0 rounded-full", DOT[state])} />
+      <span className="truncate">{label}</span>
+    </p>
+  );
+}
+
+/** Own component so the 5×/s metrics behind the hint only re-render this banner. */
+function RecalibrateBanner() {
+  const hint = useRecalibrateHint();
+  const navigate = useNavigate();
+  if (!hint) return null;
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-secondary px-4 py-3 text-sm text-secondary-foreground"
+      role="status"
+    >
+      <span>{hint.message}</span>
+      <Button size="sm" onClick={() => navigate("/calibrations?new=1")}>
+        {hint.reason === "none" ? "Calibrate" : "Recalibrate"}
+      </Button>
+    </div>
+  );
+}
+
+/** Sidebar + content shell (wireframes: docs/design/wireframes.html). */
+export default function AppLayout() {
+  const navigate = useNavigate();
+  const breakRequestedAt = useAppStore((s) => s.breakRequestedAt);
+
+  // "Start break" in the tray opens the stretches page.
+  useEffect(() => {
+    if (breakRequestedAt) navigate("/stretches");
+  }, [breakRequestedAt, navigate]);
+
+  return (
+    <div className="grid min-h-screen grid-cols-[13rem_minmax(0,1fr)]">
+      <aside className="flex flex-col gap-1 bg-muted p-3">
+        <p className="px-3 pt-1 pb-3 text-lg font-extrabold tracking-tight">
+          Re<span className="text-primary">:</span>Align
+        </p>
+        {MAIN_NAV.map((n) => (
+          <NavItem key={n.to} {...n} />
+        ))}
+        <p className="mt-4 px-3 pb-1 text-[11px] font-bold tracking-widest text-muted-foreground uppercase">
+          Tools
+        </p>
+        {TOOLS_NAV.map((n) => (
+          <NavItem key={n.to} {...n} />
+        ))}
+        <div className="mt-auto pt-4">
+          <StatusLine />
+        </div>
+      </aside>
+      <div className="grid content-start gap-0">
+        <div className="px-6 pt-4 empty:hidden">
+          <RecalibrateBanner />
+        </div>
+        <Outlet />
+      </div>
+    </div>
+  );
+}
