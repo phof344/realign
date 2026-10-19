@@ -73,10 +73,15 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /**
  * Limits for one person: the sensitivity preset, adjusted by their recorded slouch sample.
+ * Issues in `ignored` (switched off in Settings) get infinite limits, so they never count.
  * With a slouch sample, "poor" sits 70% of the way to *their* slouch and "drifting" 35%,
  * so someone whose slouch is subtle on camera still gets caught.
  */
-export function limitsFor(calibration: Calibration, sensitivity: Sensitivity): Limits {
+export function limitsFor(
+  calibration: Calibration,
+  sensitivity: Sensitivity,
+  ignored: readonly Issue[] = [],
+): Limits {
   const scale = SENSITIVITY_SCALE[sensitivity];
   const limits = Object.fromEntries(ISSUES.map((i) => [i, { ...DEFAULT_LIMITS[i] }])) as Limits;
   const { baseline, slouch } = calibration;
@@ -99,7 +104,9 @@ export function limitsFor(calibration: Calibration, sensitivity: Sensitivity): L
   }
 
   for (const k of ISSUES) {
-    limits[k] = { drift: limits[k].drift * scale, poor: limits[k].poor * scale };
+    limits[k] = ignored.includes(k)
+      ? { drift: Infinity, poor: Infinity }
+      : { drift: limits[k].drift * scale, poor: limits[k].poor * scale };
   }
   return limits;
 }

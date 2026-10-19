@@ -83,14 +83,32 @@ export function startAppController(): void {
     }
   };
 
-  // ---- window visibility → frame rate ----
+  // ---- frame rate: window visibility + battery saver ----
   // WebView2 reports "visible" even when hidden in the tray, so Rust tells us instead.
+  const syncMode = () => {
+    const { windowVisible, onBattery, camera } = store.getState();
+    const saving = camera.batterySaver && onBattery;
+    pose.setMode(windowVisible && !saving ? "foreground" : "background");
+  };
   const syncVisibility = (visible: boolean) => {
     store.getState().setWindowVisible(visible);
-    pose.setMode(visible ? "foreground" : "background");
+    syncMode();
   };
   void invoke<boolean>("is_window_visible").then(syncVisibility, () => {});
   void listen<boolean>("window-visibility", (e) => syncVisibility(e.payload));
+
+  // Battery Status API (Chromium/WebView2); not in TypeScript's DOM types.
+  const nav = navigator as Navigator & {
+    getBattery?: () => Promise<EventTarget & { charging: boolean }>;
+  };
+  void nav.getBattery?.().then(
+    (battery) => {
+      const update = () => store.getState().setOnBattery(!battery.charging);
+      update();
+      battery.addEventListener("chargingchange", update);
+    },
+    () => {},
+  );
 
   // ---- tray ----
   let lastTray = "";
@@ -134,6 +152,7 @@ export function startAppController(): void {
     if (next.pausedUntil !== prev.pausedUntil) syncPause();
     if (next.theme !== prev.theme) applyTheme(next.theme);
     if (next.pausedUntil !== prev.pausedUntil) syncTray();
+    if (next.onBattery !== prev.onBattery || next.camera !== prev.camera) syncMode();
     prev = next;
   });
   // When the first calibration is saved, start watching.

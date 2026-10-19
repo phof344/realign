@@ -619,7 +619,7 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 18 — Settings
 **Goal:** Every behavior is adjustable in one place.
-- [ ] Sections:
+- [x] Sections: → `pages/Settings.tsx` with a jump row; Reminders keeps its own page (summary + link here)
   - Camera (device, fps mode)
   - Posture (sensitivity, recalibrate, issue toggles)
   - Nudges (ladder, intensity, sound)
@@ -630,11 +630,13 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
   - Privacy (telemetry opt-in, pause camera)
   - Account
   - About
-- [ ] Validate inputs and add "Reset to defaults".
-- [ ] Changes apply live, with no restart.
-- [ ] Store settings in SQLite so they sync later.
+- [x] Validate inputs and add "Reset to defaults". → ranged inputs; reset keeps calibrations and history, with an inline confirm
+- [x] Changes apply live, with no restart.
+- [x] Store settings in SQLite so they sync later. → all except the chosen camera, which stays per PC (device ids differ between machines)
 
 **Done when:** every configurable value from earlier phases is reachable and saved.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. New in this phase: posture issue toggles, battery saver, crash-report opt-in (used in Phase 25), pause controls, About with the data folder. **Not verified (tests skipped):** the page in the real app. "Export my data" waits for Phase 31.
 
 #### Phase 19 — Onboarding flow
 **Goal:** Go from download to working in under 2 minutes, and build trust.

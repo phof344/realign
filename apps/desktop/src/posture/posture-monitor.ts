@@ -9,6 +9,7 @@ import {
   type PresenceEvent,
   type PresenceSnapshot,
   type ClassifierSnapshot,
+  type Issue,
   type Sensitivity,
 } from "@realign/posture-core";
 import type { Calibration } from "@realign/shared-types";
@@ -21,6 +22,8 @@ export interface PostureSettings {
   sensitivity: Sensitivity;
   /** How long a slouch must last before the state worsens ("Wait before nudging"). */
   minDurationMs: number;
+  /** Issues switched off in Settings (e.g. head turn for people with a second monitor). */
+  ignoredIssues: Issue[];
 }
 
 /** Key in the SQLite `settings` table. */
@@ -28,6 +31,7 @@ export const POSTURE_SETTINGS_KEY = "posture";
 export const DEFAULT_POSTURE_SETTINGS: PostureSettings = {
   sensitivity: "balanced",
   minDurationMs: 30_000,
+  ignoredIssues: [],
 };
 
 /** Why monitoring is on hold, in the user's terms. */
@@ -202,7 +206,10 @@ class PostureMonitor {
       const { settings } = this.state;
       this.classifier = new PostureClassifier(
         c.baseline,
-        { limits: limitsFor(c, settings.sensitivity), minDurationMs: settings.minDurationMs },
+        {
+          limits: limitsFor(c, settings.sensitivity, settings.ignoredIssues),
+          minDurationMs: settings.minDurationMs,
+        },
         performance.now(),
       );
       if (getCameraService().getState().status !== "live") this.classifier.pause(performance.now());
@@ -217,7 +224,11 @@ class PostureMonitor {
     const c = this.state.calibration;
     if (!c || !this.classifier) return;
     const { sensitivity, minDurationMs } = this.state.settings;
-    this.classifier.configure(c.baseline, { limits: limitsFor(c, sensitivity), minDurationMs });
+    const { ignoredIssues } = this.state.settings;
+    this.classifier.configure(c.baseline, {
+      limits: limitsFor(c, sensitivity, ignoredIssues),
+      minDurationMs,
+    });
   }
 
   private handleEvent(e: ClassifierEvent): void {

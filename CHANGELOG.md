@@ -29,6 +29,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Reminders: break reminders after continuous sitting (50/10, 25/5 or custom; done when you actually get up), 20-20-20 eye rest with a countdown, shown on a small corner card that never takes focus; snooze/skip/done logged; muted and deferred during fullscreen, presenting, Do Not Disturb, quiet hours and pauses. Reminders page with settings (Phase 16).
 - Stretches: 8 short desk stretches in 3 guided routines with an animated figure, countdown and steps; reachable from the break card and the tray (Phase 16).
 - Hydration: daily goal (manual or from body weight), one-click logging from the tray, the Ctrl+Alt+W hotkey, cup buttons and the reminder card, a water reminder only when you're at your desk, below goal and haven't logged for a while, and a progress ring on Today (Phase 17).
+- Settings: one page with Camera (device, battery saver), Posture (sensitivity, wait, which issues to watch, recalibrate), Nudges, a Reminders summary, Startup & look, Privacy (pause, crash-report opt-in), Account and About (version, data folder); "Reset to defaults" keeps calibrations and history (Phase 18).
 
 ### Changed
 - Calibrations, posture settings, theme and water are stored in SQLite instead of localStorage; existing data is imported once (Phase 13).

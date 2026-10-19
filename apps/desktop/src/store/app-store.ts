@@ -8,6 +8,20 @@ export type Theme = "system" | "light" | "dark";
 const today = () => localDay();
 const THEME_KEY = "theme";
 const HYDRATION_KEY = "hydration";
+const CAMERA_KEY = "camera";
+const PRIVACY_KEY = "privacy";
+
+export interface CameraSettings {
+  /** On battery, analyse at the low background rate even with the window open. */
+  batterySaver: boolean;
+}
+export const DEFAULT_CAMERA: CameraSettings = { batterySaver: true };
+
+export interface PrivacySettings {
+  /** Opt-in crash reports (Phase 25). Off unless the user turns it on. */
+  crashReports: boolean;
+}
+export const DEFAULT_PRIVACY: PrivacySettings = { crashReports: false };
 
 export interface HydrationSettings {
   /** "weight": goal from body weight (about 33 ml per kg); "manual": goalMl as set. */
@@ -56,6 +70,10 @@ export interface AppState {
   /** When water was last logged (epoch ms), for the water reminder. */
   lastWaterAt: number | null;
   hydration: HydrationSettings;
+  camera: CameraSettings;
+  privacy: PrivacySettings;
+  /** Running on battery right now (from the Battery Status API, when available). */
+  onBattery: boolean;
   /** Bumped when the tray's "Start break" is used; breaks arrive in Phase 16. */
   breakRequestedAt: number | null;
 
@@ -67,6 +85,9 @@ export interface AppState {
   /** Log a drink; defaults to the usual cup size. */
   logWater(ml?: number): void;
   setHydration(patch: Partial<HydrationSettings>): void;
+  setCamera(patch: Partial<CameraSettings>): void;
+  setPrivacy(patch: Partial<PrivacySettings>): void;
+  setOnBattery(onBattery: boolean): void;
   requestBreak(): void;
 }
 
@@ -80,6 +101,9 @@ export const useAppStore = create<AppState>()(
       water: { date: today(), ml: 0 },
       lastWaterAt: null,
       hydration: DEFAULT_HYDRATION,
+      camera: DEFAULT_CAMERA,
+      privacy: DEFAULT_PRIVACY,
+      onBattery: false,
       breakRequestedAt: null,
 
       setWindowVisible: (windowVisible) => set({ windowVisible }),
@@ -105,6 +129,17 @@ export const useAppStore = create<AppState>()(
         set({ hydration });
         save(settingsRepo.set(HYDRATION_KEY, hydration), "hydration settings");
       },
+      setCamera: (patch) => {
+        const camera = { ...get().camera, ...patch };
+        set({ camera });
+        save(settingsRepo.set(CAMERA_KEY, camera), "camera settings");
+      },
+      setPrivacy: (patch) => {
+        const privacy = { ...get().privacy, ...patch };
+        set({ privacy });
+        save(settingsRepo.set(PRIVACY_KEY, privacy), "privacy settings");
+      },
+      setOnBattery: (onBattery) => set({ onBattery }),
       requestBreak: () => set({ breakRequestedAt: Date.now() }),
     }),
     {
@@ -119,17 +154,21 @@ export const useAppStore = create<AppState>()(
 
 /** Load theme and water from the database (at startup, before the UI renders). */
 export async function hydrateAppStore(): Promise<void> {
-  const [theme, ml, lastWaterAt, hydration] = await Promise.all([
+  const [theme, ml, lastWaterAt, hydration, camera, privacy] = await Promise.all([
     settingsRepo.get<Theme>(THEME_KEY),
     waterRepo.totalForDay(today()),
     waterRepo.lastLoggedAt(today()),
     settingsRepo.get<Partial<HydrationSettings>>(HYDRATION_KEY),
+    settingsRepo.get<Partial<CameraSettings>>(CAMERA_KEY),
+    settingsRepo.get<Partial<PrivacySettings>>(PRIVACY_KEY),
   ]);
   useAppStore.setState({
     theme: theme ?? "system",
     water: { date: today(), ml },
     lastWaterAt,
     hydration: { ...DEFAULT_HYDRATION, ...hydration },
+    camera: { ...DEFAULT_CAMERA, ...camera },
+    privacy: { ...DEFAULT_PRIVACY, ...privacy },
   });
 }
 

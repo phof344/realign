@@ -50,7 +50,8 @@ export default function ClassifierPanel() {
     );
   }
 
-  const limits = limitsFor(calibration, settings.sensitivity);
+  const limits = limitsFor(calibration, settings.sensitivity, settings.ignoredIssues);
+  const shownIssues = ISSUES.filter((i) => !settings.ignoredIssues.includes(i));
   const style = STATE_STYLE[snapshot.state];
   const issue = snapshot.dominantIssue;
 
@@ -154,7 +155,7 @@ export default function ClassifierPanel() {
         </div>
 
         <div className="grid content-start gap-2.5">
-          {ISSUES.map((i) => {
+          {shownIssues.map((i) => {
             const sev = snapshot.severities[i];
             const driftMark = limits[i].drift / limits[i].poor; // share of the poor line
             const level =
