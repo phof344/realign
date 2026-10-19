@@ -23,6 +23,30 @@ export interface SmoothedLandmark extends Landmark {
   visible: boolean;
 }
 
+/** Posture metrics captured during calibration (medians over the hold). See posture-core metrics. */
+export interface Baseline {
+  shoulderSpan: number;
+  neckDrop: number;
+  shoulderTiltDeg: number;
+  headRollDeg: number;
+  /** Null if the head turn couldn't be measured (ears and eyes hidden). */
+  headYaw: number | null;
+}
+
+/** A saved "this is my good posture" reference (ROADMAP §6 `calibrations`). */
+export interface Calibration {
+  id: string;
+  /** User-facing name, e.g. "Desk" or "Laptop on bed". */
+  name: string;
+  createdAt: string;
+  source: CameraSource;
+  /** Camera it was recorded with; a different camera prompts a recalibration. */
+  cameraId: string | null;
+  baseline: Baseline;
+  /** Optional "my slouch" sample, used to tune thresholds for this person (Phase 9). */
+  slouch: Baseline | null;
+}
+
 /** One analysed camera frame. */
 export interface PoseFrame {
   /** When the frame was grabbed (ms, performance.now clock). */

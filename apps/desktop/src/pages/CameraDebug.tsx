@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { SKELETON } from "@realign/posture-core";
-import type { PoseFrame } from "@realign/shared-types";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CameraStatus } from "@/camera/camera-service";
@@ -8,6 +6,7 @@ import { FPS_MODES, type FpsMode } from "@/camera/frame-ticker";
 import { useCamera } from "@/camera/use-camera";
 import { usePose } from "@/pose/use-pose";
 import { cn } from "@/lib/utils";
+import CameraPreview from "@/components/CameraPreview";
 import MetricsPanel from "./MetricsPanel";
 
 const STATUS: Record<CameraStatus, { label: string; dot: string }> = {
@@ -18,42 +17,10 @@ const STATUS: Record<CameraStatus, { label: string; dot: string }> = {
   error: { label: "Problem", dot: "bg-poor" },
 };
 
-/** Draw the smoothed skeleton. Low-visibility points are skipped so guesses don't look like data. */
-function drawSkeleton(canvas: HTMLCanvasElement, frame: PoseFrame) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const lms = frame.landmarks;
-  if (!lms) return;
-  const { width: w, height: h } = canvas;
-  const css = getComputedStyle(canvas);
-  ctx.lineWidth = 4;
-  ctx.lineCap = "round";
-  ctx.strokeStyle = css.getPropertyValue("--primary").trim() || "teal";
-  for (const [a, b] of SKELETON) {
-    const p = lms[a];
-    const q = lms[b];
-    if (!p?.visible || !q?.visible) continue;
-    ctx.beginPath();
-    ctx.moveTo(p.x * w, p.y * h);
-    ctx.lineTo(q.x * w, q.y * h);
-    ctx.stroke();
-  }
-  ctx.fillStyle = css.getPropertyValue("--drifting").trim() || "orange";
-  for (const p of lms.slice(0, 25)) {
-    if (!p.visible) continue;
-    ctx.beginPath();
-    ctx.arc(p.x * w, p.y * h, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
 /** Debug page for the camera (Phase 5), pose inference (Phase 6) and posture metrics (Phase 7). */
 export default function CameraDebug() {
   const { camera, state } = useCamera();
   const { pose, state: ps } = usePose();
-  const previewRef = useRef<HTMLVideoElement>(null);
-  const overlayRef = useRef<HTMLCanvasElement>(null);
   const live = state.status === "live";
 
   // Load the model as soon as the page opens, so it's warm before the camera starts.
@@ -62,23 +29,6 @@ export default function CameraDebug() {
   useEffect(() => {
     void camera.refreshDevices();
   }, [camera]);
-
-  // Preview shows the same stream the service owns.
-  useEffect(() => {
-    if (previewRef.current) previewRef.current.srcObject = camera.stream;
-  }, [camera, state.status, state.activeId]);
-
-  useEffect(
-    () =>
-      pose.onLandmarks((frame) => {
-        if (overlayRef.current) drawSkeleton(overlayRef.current, frame);
-      }),
-    [pose],
-  );
-
-  useEffect(() => {
-    if (!live) overlayRef.current?.getContext("2d")?.clearRect(0, 0, 640, 480);
-  }, [live]);
 
   const status = STATUS[state.status];
   const [mode, setModeState] = useState<FpsMode>(pose.mode);
@@ -116,26 +66,7 @@ export default function CameraDebug() {
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>
           <CardContent className="grid gap-3">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted">
-              <video
-                ref={previewRef}
-                className="size-full -scale-x-100 object-cover"
-                autoPlay
-                muted
-                playsInline
-              />
-              <canvas
-                ref={overlayRef}
-                width={640}
-                height={480}
-                className="pointer-events-none absolute inset-0 size-full -scale-x-100"
-              />
-              {!live && (
-                <span className="absolute inset-0 grid place-content-center text-sm text-muted-foreground">
-                  Camera is off
-                </span>
-              )}
-            </div>
+            <CameraPreview />
             <div className="flex flex-wrap gap-2">
               {live || state.status === "starting" ? (
                 <Button variant="secondary" onClick={() => camera.pause()}>

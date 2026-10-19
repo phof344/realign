@@ -19,6 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Pose detection: MediaPipe Pose in a background worker (GPU with CPU fallback, warm-up at startup), One-Euro smoothing with visibility gating, `onLandmarks` stream, skeleton overlay on the debug page (Phase 6).
 - MediaPipe WASM and pose model are prepared automatically before dev/build and are no longer committed to git (Phase 6).
 - Posture metrics: neck drop, lean-in, shoulder tilt, head roll, head turn and presence, aspect-corrected and normalized by shoulder width, with a 3-second rolling median; live readouts on the debug page (Phase 7).
+- Calibration: framing check with fix-it tips, 5-second "sit tall" hold, optional slouch sample, multiple named calibrations with one active, recalibrate prompts; metrics shown relative to the active calibration (Phase 8).
 
 ### Changed
 - Rust crate renamed from `desktop` to `realign` (binary is now `realign.exe`).

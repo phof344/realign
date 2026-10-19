@@ -479,14 +479,16 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 8 — Calibration flow
 **Goal:** Personal baselines, because everyone's "good posture" looks different on camera.
-- [ ] A guided screen: "Sit up comfortably tall → hold for 5 seconds."
-- [ ] Check the framing first: are your shoulders visible, is the lighting OK, is the camera roughly at eye level? Give fix-it tips.
-- [ ] Capture baseline metrics (median over 5 s) and store them as a calibration.
-- [ ] Optionally capture a "slouch" sample too, to tune thresholds for this user.
-- [ ] Support multiple calibrations (desk vs laptop-on-bed), with one active.
-- [ ] Prompt to recalibrate when the camera changes or the baseline looks off.
+- [x] A guided screen: "Sit up comfortably tall → hold for 5 seconds." → `pages/Calibration.tsx`; the hold restarts if you leave the frame or move
+- [x] Check the framing first: are your shoulders visible, is the lighting OK, is the camera roughly at eye level? Give fix-it tips. → shoulders, head, distance, lighting, camera height (`posture-core/calibration.ts`)
+- [x] Capture baseline metrics (median over 5 s) and store them as a calibration. → localStorage for now (SQLite in Phase 13)
+- [x] Optionally capture a "slouch" sample too, to tune thresholds for this user.
+- [x] Support multiple calibrations (desk vs laptop-on-bed), with one active. → `pages/Calibrations.tsx`
+- [x] Prompt to recalibrate when the camera changes or the baseline looks off. → banner: no calibration / different camera / shoulder span off by >40% for 30 s
 
 **Done when:** a new user can calibrate in under 30 seconds, and metrics are reported relative to the baseline.
+
+> ⚠️ **Status:** built; typecheck + lint pass. **Not verified (tests skipped):** the under-30-second calibration time and the flow in the real app. The wizard times itself and shows "Done in N seconds" at the end. Metrics panel reports values relative to the active calibration.
 
 #### Phase 9 — Classifier, state machine & scoring
 **Goal:** Decide *when* posture is actually bad, without false alarms.
