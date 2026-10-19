@@ -779,3 +779,50 @@ export const achievementsRepo = {
     return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
   },
 };
+
+// ---------------------------------------------------------------------------------------------
+// Alpha surveys (Phase 27). Local only.
+// ---------------------------------------------------------------------------------------------
+
+export type SurveyName = "nudge" | "final";
+
+export interface SurveyAnswer {
+  survey: SurveyName;
+  answer: unknown;
+  context: unknown;
+  answeredAt: number;
+}
+
+export const surveysRepo = {
+  async add(survey: SurveyName, answer: unknown, context: unknown = null): Promise<void> {
+    const at = Date.now();
+    await db().execute(
+      `INSERT INTO survey_answers (id, survey, answer, context, answered_at, device_id)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        uuidv7(at),
+        survey,
+        JSON.stringify(answer),
+        context === null ? null : JSON.stringify(context),
+        nowIso(at),
+        deviceId(),
+      ],
+    );
+  },
+
+  async list(survey?: SurveyName): Promise<SurveyAnswer[]> {
+    const rows = await db().select<
+      { survey: SurveyName; answer: string; context: string | null; answered_at: string }[]
+    >(
+      `SELECT survey, answer, context, answered_at FROM survey_answers
+       WHERE $1 IS NULL OR survey = $1 ORDER BY answered_at`,
+      [survey ?? null],
+    );
+    return rows.map((r) => ({
+      survey: r.survey,
+      answer: JSON.parse(r.answer) as unknown,
+      context: r.context ? (JSON.parse(r.context) as unknown) : null,
+      answeredAt: Date.parse(r.answered_at),
+    }));
+  },
+};

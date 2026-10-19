@@ -25,6 +25,12 @@ pub fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0002_session_stats.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 3,
+            description: "alpha survey answers",
+            sql: include_str!("../migrations/0003_survey_answers.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

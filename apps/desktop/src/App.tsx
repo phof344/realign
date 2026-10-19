@@ -11,6 +11,7 @@ import Settings from "@/pages/Settings";
 import Today from "@/pages/Today";
 
 // Pages opened now and then load on first visit, so they cost no memory until used (Phase 24).
+const AlphaSurvey = lazy(() => import("@/pages/AlphaSurvey"));
 const Achievements = lazy(() => import("@/pages/Achievements"));
 const CameraDebug = lazy(() => import("@/pages/CameraDebug"));
 const Feedback = lazy(() => import("@/pages/Feedback"));
@@ -67,6 +68,7 @@ export default function App() {
             <Route path="calibrations" element={<CalibrationsRoute />} />
             <Route path="debug" element={<CameraDebug />} />
             <Route path="feedback" element={<Feedback />} />
+            <Route path="survey" element={<AlphaSurvey />} />
             <Route path="*" element={<Home />} />
           </Route>
         </Routes>

@@ -7,6 +7,7 @@ import PageError from "@/components/PageError";
 import TipsTour from "@/components/TipsTour";
 import UpdateBanner from "@/components/UpdateBanner";
 import { useProgress } from "@/achievements/progress";
+import { useAlphaSurveys } from "@/alpha/surveys";
 import { Button } from "@/components/ui/button";
 import { usePostureMonitor } from "@/posture/posture-monitor";
 import { useRecalibrateHint } from "@/posture/use-recalibrate-hint";
@@ -106,6 +107,7 @@ export default function AppLayout() {
   const unmountPage = trayIdle && !pathname.startsWith("/calibrations");
   const { unlocked, seen } = useProgress();
   const newBadges = [...unlocked.keys()].filter((c) => !seen.has(c)).length;
+  const alpha = useAlphaSurveys().enabled;
 
   // Rust asks for a page (e.g. the reminder card's "Start stretch").
   useEffect(() => {
@@ -133,6 +135,7 @@ export default function AppLayout() {
         {TOOLS_NAV.map((n) => (
           <NavItem key={n.to} {...n} />
         ))}
+        {alpha && <NavItem to="/survey" label="Alpha survey" />}
         <div className="mt-auto pt-4">
           <StatusLine />
         </div>

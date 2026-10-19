@@ -760,14 +760,16 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 27 — Closed alpha with interviewees
 **Goal:** Validate the offline MVP with real students from the PDF's interviews.
-- [ ] Ship the alpha build to 5–12 testers.
-- [ ] Day 1: watch a tester do onboarding (in person or on a call) without helping.
-- [ ] Days 1–14: daily use, plus an in-app micro-survey after a few nudges ("Was that disruptive?").
-- [ ] At the end: a short interview and a survey (SUS score, focus disruption, perceived pain change).
-- [ ] Triage feedback into must-fix / should-fix / later, then fix the must-fixes.
-- [ ] Re-check the success metrics against Phase 0.
+- [ ] Ship the alpha build to 5–12 testers. → **field work (yours)**; needs the Phase 26 release setup first
+- [ ] Day 1: watch a tester do onboarding (in person or on a call) without helping. → **field work**
+- [x] Days 1–14: daily use, plus an in-app micro-survey after a few nudges ("Was that disruptive?"). → app part built: one-tap "Was that last nudge disruptive?" (Fine / A bit / Very) on the corner card a few seconds after a nudge ends; at most twice a day, 2 h apart, never during fullscreen / DND / quiet hours or over a reminder; closes after 20 s; on by default in pre-release builds (Settings › Privacy › Alpha questions); answers in the local `survey_answers` table (migration 0003)
+- [x] At the end: a short interview and a survey (SUS score, focus disruption, perceived pain change). → app part built: "Alpha survey" page (Tools, shown while alpha questions are on): the 10 SUS items, focus disruption, discomfort change, fix-first / keep; computes the SUS score and sends it with the micro-survey tallies via feedback (or saves a file). **Interviews are field work**
+- [ ] Triage feedback into must-fix / should-fix / later, then fix the must-fixes. → **after the alpha**
+- [ ] Re-check the success metrics against Phase 0. → **after the alpha**
 
 **Done when:** must-fix issues are resolved and 7-day retention is at least 60%. ✅ **Milestone M2 — Offline MVP.**
+
+> ⚠️ **Status:** the in-app survey tools are built; typecheck, lint, Clippy and build pass. **Not verified (tests skipped).** The alpha itself (testers, sessions, interviews, triage, metrics) hasn't happened; M2 stays open until it does.
 
 ---
 

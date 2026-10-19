@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
 import { Button } from "@/components/ui/button";
-import type { ReminderActionPayload, ReminderPayload } from "./protocol";
+import type {
+  CardPayload,
+  ReminderActionPayload,
+  ReminderPayload,
+  SurveyPayload,
+} from "./protocol";
+import SurveyCard from "./SurveyCard";
 
 function send(action: ReminderActionPayload): void {
   void emit("reminder-action", action);
@@ -38,10 +44,17 @@ function Countdown({ total, left }: { total: number; left: number }) {
 /** The small top-right reminder card (break / 20-20-20). Never takes keyboard focus. */
 export default function ReminderCard() {
   const [payload, setPayload] = useState<ReminderPayload | null>(null);
+  const [survey, setSurvey] = useState<SurveyPayload | null>(null);
   const [left, setLeft] = useState(0);
 
   useEffect(() => {
-    const off = listen<ReminderPayload>("reminder-show", ({ payload: p }) => {
+    const off = listen<CardPayload>("reminder-show", ({ payload: p }) => {
+      if (p.kind === "survey") {
+        setPayload(null);
+        setSurvey(p);
+        return;
+      }
+      setSurvey(null);
       setPayload(p);
       setLeft(p.countdownS ?? 0);
     });
@@ -59,6 +72,7 @@ export default function ReminderCard() {
     return () => clearTimeout(t);
   }, [payload, left]);
 
+  if (survey) return <SurveyCard payload={survey} />;
   if (!payload) return null;
   const { kind } = payload;
 

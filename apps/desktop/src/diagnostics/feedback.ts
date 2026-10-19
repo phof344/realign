@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { identity, SENTRY_DSN, sentryOptions } from "./crash-reporting";
 import { scrubText } from "./scrub";
 
-export type FeedbackKind = "bug" | "idea" | "other";
+export type FeedbackKind = "bug" | "idea" | "other" | "survey";
 
 export interface FeedbackInput {
   kind: FeedbackKind;

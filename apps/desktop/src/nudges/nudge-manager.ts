@@ -36,6 +36,7 @@ export interface NudgeState {
 class NudgeManager {
   private state: NudgeState = { settings: DEFAULT_NUDGE_SETTINGS, focus: "ok", glowing: false };
   private readonly listeners = new Set<() => void>();
+  private readonly outcomeListeners = new Set<(outcome: "fixed" | "ignored") => void>();
   private readonly ladder = new NudgeLadder();
   private started = false;
 
@@ -45,6 +46,12 @@ class NudgeManager {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
   };
+
+  /** A nudge ended: posture fixed, or the nudge was ignored (alpha survey, Phase 27). */
+  onOutcome(l: (outcome: "fixed" | "ignored") => void): () => void {
+    this.outcomeListeners.add(l);
+    return () => this.outcomeListeners.delete(l);
+  }
 
   async hydrate(): Promise<void> {
     const saved = await settingsRepo.get<Partial<NudgeSettings>>(SETTINGS_KEY);
@@ -128,6 +135,7 @@ class NudgeManager {
         remindersRepo
           .log("nudge", a.firedAt, a.outcome)
           .catch((e: unknown) => console.error("Logging nudge failed", e));
+        for (const l of this.outcomeListeners) l(a.outcome);
         return;
     }
   }

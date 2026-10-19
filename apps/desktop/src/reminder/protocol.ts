@@ -18,3 +18,20 @@ export interface ReminderActionPayload {
   kind: ReminderKind;
   action: "done" | "snoozed" | "dismissed" | "stretch" | "water";
 }
+
+/** Alpha micro-survey shown on the same card (Phase 27): "Was that nudge disruptive?" */
+export interface SurveyPayload {
+  kind: "survey";
+  title: string;
+  /** Seconds before the card closes unanswered. */
+  timeoutS: number;
+}
+
+export type SurveyChoice = "fine" | "a-bit" | "very" | "skipped";
+
+/** The card's answer ("survey-answer"). */
+export interface SurveyAnswerPayload {
+  answer: SurveyChoice;
+}
+
+export type CardPayload = ReminderPayload | SurveyPayload;

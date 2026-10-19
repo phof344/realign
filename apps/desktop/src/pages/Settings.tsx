@@ -29,6 +29,7 @@ import {
   type GpuPreference,
 } from "@/perf/gpu";
 import { crashReportingAvailable } from "@/diagnostics/crash-reporting";
+import { setAlphaSurveys, useAlphaSurveys } from "@/alpha/surveys";
 import { resetAllSettings } from "@/settings/reset";
 import {
   CHANNELS,
@@ -534,6 +535,7 @@ function PrivacySection() {
           onChange={(crashReports) => setPrivacy({ crashReports })}
         />
       </Row>
+      <AlphaRow />
       <Row title="Export my data" hint="Download everything Re:Align has saved.">
         <span className="text-xs text-muted-foreground">Coming in Phase 31</span>
       </Row>
@@ -571,6 +573,18 @@ function AboutSection() {
         </Button>
       </Row>
     </Section>
+  );
+}
+
+function AlphaRow() {
+  const { enabled } = useAlphaSurveys();
+  return (
+    <Row
+      title="Alpha questions"
+      hint="Now and then, a one-tap 'Was that nudge disruptive?' (at most twice a day), plus the Alpha survey page. Answers stay on this PC until you send them."
+    >
+      <Toggle id="settings-alpha-surveys" checked={enabled} onChange={setAlphaSurveys} />
+    </Row>
   );
 }
 

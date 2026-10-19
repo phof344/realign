@@ -59,6 +59,8 @@ class ReminderManager {
   private readonly scheduler = new ReminderScheduler();
   private readonly listeners = new Set<() => void>();
   private started = false;
+  /** The corner card is showing a reminder (the alpha survey waits until it's free). */
+  cardVisible = false;
 
   getSettings = (): ReminderSettings => this.settings;
 
@@ -145,10 +147,12 @@ class ReminderManager {
   private run(actions: ReminderAction[]): void {
     for (const a of actions) {
       if (a.type === "show") {
+        this.cardVisible = true;
         invoke("show_reminder", { payload: payloadFor(a.kind, this.settings) }).catch(
           logError("Showing reminder"),
         );
       } else if (a.type === "hide") {
+        this.cardVisible = false;
         invoke("hide_reminder").catch(logError("Hiding reminder"));
       } else {
         remindersRepo.log(a.kind, a.firedAt, a.action).catch(logError("Logging reminder"));
