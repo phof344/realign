@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { NavLink, Outlet, useNavigate } from "react-router";
+import AchievementToast from "@/components/AchievementToast";
 import TipsTour from "@/components/TipsTour";
+import { useProgress } from "@/achievements/progress";
 import { Button } from "@/components/ui/button";
 import { usePostureMonitor } from "@/posture/posture-monitor";
 import { useRecalibrateHint } from "@/posture/use-recalibrate-hint";
@@ -12,6 +14,7 @@ import { cn } from "@/lib/utils";
 const MAIN_NAV = [
   { to: "/today", label: "Today" },
   { to: "/history", label: "History" },
+  { to: "/achievements", label: "Achievements" },
   { to: "/reminders", label: "Reminders" },
   { to: "/stretches", label: "Stretches" },
   { to: "/settings", label: "Settings" },
@@ -29,13 +32,13 @@ const DOT: Record<TrayState, string> = {
   paused: "bg-muted-foreground",
 };
 
-function NavItem({ to, label }: { to: string; label: string }) {
+function NavItem({ to, label, count }: { to: string; label: string; count?: number }) {
   return (
     <NavLink
       to={to}
       className={({ isActive }) =>
         cn(
-          "rounded-lg px-3 py-2 text-sm font-medium",
+          "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium",
           isActive
             ? "bg-card font-bold text-foreground shadow-sm"
             : "text-muted-foreground hover:text-foreground",
@@ -43,6 +46,14 @@ function NavItem({ to, label }: { to: string; label: string }) {
       }
     >
       {label}
+      {!!count && (
+        <span
+          className="rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground"
+          aria-label={`${count} new`}
+        >
+          {count}
+        </span>
+      )}
     </NavLink>
   );
 }
@@ -85,6 +96,8 @@ function RecalibrateBanner() {
 export default function AppLayout() {
   const navigate = useNavigate();
   const breakRequestedAt = useAppStore((s) => s.breakRequestedAt);
+  const { unlocked, seen } = useProgress();
+  const newBadges = [...unlocked.keys()].filter((c) => !seen.has(c)).length;
 
   // Rust asks for a page (e.g. the reminder card's "Start stretch").
   useEffect(() => {
@@ -104,7 +117,7 @@ export default function AppLayout() {
           Re<span className="text-primary">:</span>Align
         </p>
         {MAIN_NAV.map((n) => (
-          <NavItem key={n.to} {...n} />
+          <NavItem key={n.to} {...n} count={n.to === "/achievements" ? newBadges : 0} />
         ))}
         <p className="mt-4 px-3 pb-1 text-[11px] font-bold tracking-widest text-muted-foreground uppercase">
           Tools
@@ -122,6 +135,7 @@ export default function AppLayout() {
         </div>
         <Outlet />
         <TipsTour />
+        <AchievementToast />
       </div>
     </div>
   );

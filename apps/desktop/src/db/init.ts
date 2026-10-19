@@ -1,3 +1,4 @@
+import { hydrateProgress } from "@/achievements/progress";
 import { nudgeManager } from "@/nudges/nudge-manager";
 import { calibrationStore } from "@/posture/calibration-store";
 import { hydrateRecommendations } from "@/recommendations/use-recommendations";
@@ -24,6 +25,7 @@ export async function initDatabase(): Promise<void> {
     nudgeManager.hydrate(),
     reminderManager.hydrate(),
     hydrateRecommendations(),
+    hydrateProgress(),
   ]);
   await hydrateAppStore(calibrationStore.active !== null);
 

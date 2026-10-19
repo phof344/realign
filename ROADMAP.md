@@ -664,7 +664,7 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 #### Phase 20 — Today dashboard & live view
 **Goal:** An at-a-glance view of how today is going.
 - [x] A live posture score gauge and current state, with an optional mini camera preview and skeleton (toggle). → `pages/Today.tsx`
-- [x] Today's cards: sitting time, good-posture %, breaks taken, eye rests, water progress, and streak. → from SQLite (`todayRepo.stats`, refreshed every 30 s) plus the live session; **streak card waits for Phase 23**
+- [x] Today's cards: sitting time, good-posture %, breaks taken, eye rests, water progress, and streak. → from SQLite (`todayRepo.stats`, refreshed every 30 s) plus the live session; streak card added in Phase 23
 - [x] A timeline strip of posture state across the day. → 5-minute blocks from the first monitored minute
 - [x] Quick actions: start break, recalibrate, pause.
 
@@ -705,12 +705,14 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 23 — Streaks, achievements & weekly summary
 **Goal:** Light gamification for a Gen-Z, TikTok-native audience.
-- [ ] Daily streak: you hit your good-posture goal for the day.
-- [ ] About 15 achievements, e.g., "First Calibration", "7-Day Streak", "Hydration Hero", "20-20-20 Master", "Night Owl Saver".
-- [ ] A weekly summary card every Sunday or Monday, with an export-as-image option for sharing (the social job-to-be-done).
-- [ ] Celebrations should be subtle and never interrupt.
+- [x] Daily streak: you hit your good-posture goal for the day. → `posture-core/achievements.ts`; goal = 70% good of judged time (50–90% in Settings › Posture), needs 30 judged minutes; days without study are rest days and don't break it; streak card on Today
+- [x] About 15 achievements, e.g., "First Calibration", "7-Day Streak", "Hydration Hero", "20-20-20 Master", "Night Owl Saver". → 16 badges with progress bars on the new Achievements page; unlocks stored in the `achievements` table
+- [x] A weekly summary card every Sunday or Monday, with an export-as-image option for sharing (the social job-to-be-done). → last week's card on Today Mon–Wed until closed, any week on Achievements; 1080×1350 PNG drawn on a canvas, "Copy image" (clipboard) or "Save image" (Pictures\Re-Align via the `save_image` command)
+- [x] Celebrations should be subtle and never interrupt. → a small corner note that fades after 6 s (only for unlocks while the app runs) plus a count on the sidebar link; no notifications or sounds
 
 **Done when:** achievements unlock correctly, and the weekly card can be generated and shared.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. Progress refreshes at start, every 5 minutes, and soon after a calibration or a drink. **Not verified (tests skipped):** unlocks against real data, the exported image's look, and clipboard copy in WebView2.
 
 ---
 

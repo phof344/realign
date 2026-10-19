@@ -1,4 +1,9 @@
-import { DEFAULT_NUDGE_SETTINGS, DEFAULT_REMINDER_SETTINGS } from "@realign/posture-core";
+import {
+  DEFAULT_NUDGE_SETTINGS,
+  DEFAULT_REMINDER_SETTINGS,
+  DEFAULT_STREAK_GOAL,
+} from "@realign/posture-core";
+import { setStreakGoal } from "@/achievements/progress";
 import { nudgeManager } from "@/nudges/nudge-manager";
 import { DEFAULT_POSTURE_SETTINGS, postureMonitor } from "@/posture/posture-monitor";
 import { reminderManager } from "@/reminders/reminder-manager";
@@ -17,4 +22,5 @@ export function resetAllSettings(): void {
   app.setCamera(DEFAULT_CAMERA);
   app.setPrivacy(DEFAULT_PRIVACY);
   app.setTheme("system");
+  setStreakGoal(DEFAULT_STREAK_GOAL.goodPct);
 }

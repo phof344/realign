@@ -1,5 +1,5 @@
 // Typed access to each table. Plain SQL over tauri-plugin-sql; params are $1, $2, … .
-import type { InsightFacts } from "@realign/posture-core";
+import type { DayFacts, InsightFacts } from "@realign/posture-core";
 import type { Baseline, Calibration } from "@realign/shared-types";
 import { db, deviceId, localDay, nowIso } from "./client";
 import { uuidv7 } from "./uuid";
@@ -661,5 +661,121 @@ export const insightsRepo = {
       reminders,
       avgSessionMinutes: sessions[0]?.m ?? null,
     };
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// Achievements & streaks (Phase 23)
+// ---------------------------------------------------------------------------------------------
+
+export const achievementsRepo = {
+  /** Unlocked achievements: code → unlock time (epoch ms). */
+  async unlocked(): Promise<Map<string, number>> {
+    const rows = await db().select<{ code: string; unlocked_at: string }[]>(
+      "SELECT code, unlocked_at FROM achievements WHERE deleted_at IS NULL",
+    );
+    return new Map(rows.map((r) => [r.code, Date.parse(r.unlocked_at)]));
+  },
+
+  /** Record an unlock; a code already unlocked keeps its first time. */
+  async unlock(code: string, at = Date.now()): Promise<void> {
+    const ts = nowIso(at);
+    await db().execute(
+      `INSERT INTO achievements (id, code, unlocked_at, updated_at, device_id)
+       VALUES ($1, $2, $3, $3, $4)
+       ON CONFLICT(code) DO NOTHING`,
+      [uuidv7(at), code, ts, deviceId()],
+    );
+  },
+
+  /** Per local day facts for streaks, badges and the weekly summary (days with any data). */
+  async days(fromDay: string, toDay: string): Promise<DayFacts[]> {
+    const [from, to] = rangeBounds(fromDay, toDay);
+    const off = offsetModifier();
+    const [posture, water, reminders] = await Promise.all([
+      db().select<
+        {
+          day: string;
+          judged_s: number | null;
+          good_s: number | null;
+          avg_score: number | null;
+          scored: number;
+          late_judged_s: number | null;
+          late_good_s: number | null;
+          early_judged_s: number | null;
+          early_good_s: number | null;
+        }[]
+      >(
+        `SELECT day, SUM(good_s + drifting_s + poor_s) AS judged_s, SUM(good_s) AS good_s,
+                AVG(avg_score) AS avg_score, COUNT(avg_score) AS scored,
+                SUM(CASE WHEN h >= 22 OR h < 4 THEN good_s + drifting_s + poor_s ELSE 0 END) AS late_judged_s,
+                SUM(CASE WHEN h >= 22 OR h < 4 THEN good_s ELSE 0 END) AS late_good_s,
+                SUM(CASE WHEN h >= 5 AND h < 8 THEN good_s + drifting_s + poor_s ELSE 0 END) AS early_judged_s,
+                SUM(CASE WHEN h >= 5 AND h < 8 THEN good_s ELSE 0 END) AS early_good_s
+         FROM (SELECT date(minute_ts, $3) AS day,
+                      CAST(strftime('%H', minute_ts, $3) AS INTEGER) AS h,
+                      good_s, drifting_s, poor_s, avg_score
+               FROM posture_minutes
+               WHERE deleted_at IS NULL AND minute_ts >= $1 AND minute_ts < $2)
+         GROUP BY day`,
+        [from, to, off],
+      ),
+      db().select<{ day: string; ml: number }[]>(
+        `SELECT date(ts, $3) AS day, SUM(amount_ml) AS ml FROM water_log
+         WHERE deleted_at IS NULL AND ts >= $1 AND ts < $2 GROUP BY day`,
+        [from, to, off],
+      ),
+      db().select<{ day: string; type: string; n: number }[]>(
+        `SELECT date(fired_at, $3) AS day, type, COUNT(*) AS n FROM reminders_log
+         WHERE deleted_at IS NULL AND action = 'done' AND type IN ('break', 'eye', 'stretch')
+           AND fired_at >= $1 AND fired_at < $2
+         GROUP BY day, type`,
+        [from, to, off],
+      ),
+    ]);
+
+    const days = new Map<string, DayFacts>();
+    const row = (day: string) => {
+      let r = days.get(day);
+      if (!r) {
+        r = {
+          day,
+          judgedS: 0,
+          goodS: 0,
+          avgScore: null,
+          scoredMinutes: 0,
+          waterMl: 0,
+          breaksDone: 0,
+          eyeRestsDone: 0,
+          stretchesDone: 0,
+          lateJudgedS: 0,
+          lateGoodS: 0,
+          earlyJudgedS: 0,
+          earlyGoodS: 0,
+        };
+        days.set(day, r);
+      }
+      return r;
+    };
+    for (const p of posture) {
+      Object.assign(row(p.day), {
+        judgedS: p.judged_s ?? 0,
+        goodS: p.good_s ?? 0,
+        avgScore: p.avg_score,
+        scoredMinutes: p.scored,
+        lateJudgedS: p.late_judged_s ?? 0,
+        lateGoodS: p.late_good_s ?? 0,
+        earlyJudgedS: p.early_judged_s ?? 0,
+        earlyGoodS: p.early_good_s ?? 0,
+      });
+    }
+    for (const w of water) row(w.day).waterMl = w.ml ?? 0;
+    for (const r of reminders) {
+      const d = row(r.day);
+      if (r.type === "break") d.breaksDone = r.n;
+      else if (r.type === "eye") d.eyeRestsDone = r.n;
+      else d.stretchesDone = r.n;
+    }
+    return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
   },
 };

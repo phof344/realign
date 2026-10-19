@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { PostureState } from "@realign/shared-types";
+import { startProgress } from "@/achievements/progress";
 import { getCameraService } from "@/camera/use-camera";
 import { nudgeManager } from "@/nudges/nudge-manager";
 import { getPoseEngine } from "@/pose/use-pose";
@@ -66,6 +67,7 @@ export function startAppController(): void {
   startSessionWriter();
   nudgeManager.start();
   reminderManager.start();
+  startProgress();
 
   // ---- manual pause ----
   let resumeTimer: ReturnType<typeof setTimeout> | null = null;

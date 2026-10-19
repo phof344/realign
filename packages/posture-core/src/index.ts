@@ -90,3 +90,22 @@ export {
   type InsightFacts,
   type Recommendation,
 } from "./recommendations";
+export {
+  ACHIEVEMENTS,
+  addDays,
+  computeStreak,
+  dayCounts,
+  dayMet,
+  DEFAULT_STREAK_GOAL,
+  earnedAchievements,
+  MIN_STREAK_MINUTES,
+  mondayOf,
+  weeklySummary,
+  weekShare,
+  type Achievement,
+  type AchievementFacts,
+  type DayFacts,
+  type StreakGoal,
+  type StreakInfo,
+  type WeeklySummary,
+} from "./achievements";

@@ -1,18 +1,22 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ISSUE_INFO, type Issue } from "@realign/posture-core";
+import { addDays, ISSUE_INFO, mondayOf, weeklySummary, type Issue } from "@realign/posture-core";
 import type { PostureState } from "@realign/shared-types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import CameraPreview from "@/components/CameraPreview";
+import StreakCard from "@/components/StreakCard";
 import TipsForYou from "@/components/TipsForYou";
 import WaterCard from "@/components/WaterCard";
+import WeeklySummaryCard from "@/components/WeeklySummaryCard";
+import { dismissWeekly, useProgress } from "@/achievements/progress";
+import { localDay } from "@/db/client";
 import type { TodayMinute } from "@/db/repos";
 import { usePostureMonitor } from "@/posture/posture-monitor";
 import { useSession } from "@/posture/session-writer";
 import { useTodayStats } from "@/posture/use-today-stats";
 import { statusFor } from "@/store/app-controller";
-import { useAppStore } from "@/store/app-store";
+import { useAppStore, waterGoalMl } from "@/store/app-store";
 import { cn } from "@/lib/utils";
 
 const STATE_COLOR: Record<PostureState, string> = {
@@ -147,6 +151,35 @@ function Timeline({ minutes }: { minutes: TodayMinute[] }) {
   );
 }
 
+/** How many days into a new week last week's summary stays on Today (Mon–Wed). */
+const WEEKLY_CARD_DAYS = 3;
+
+/** Last week's summary at the start of a new week, until closed (Phase 23). */
+function WeeklyCard() {
+  const progress = useProgress();
+  const hydration = useAppStore((s) => s.hydration);
+  const [today] = useState(() => localDay());
+  const thisMonday = mondayOf(today);
+  const lastMonday = addDays(thisMonday, -7);
+  if (
+    !progress.loaded ||
+    today >= addDays(thisMonday, WEEKLY_CARD_DAYS) ||
+    progress.weeklyDismissed === lastMonday
+  ) {
+    return null;
+  }
+  const summary = weeklySummary(progress.days, lastMonday, progress.goal, waterGoalMl(hydration));
+  if (!summary.daysMonitored) return null;
+  return (
+    <WeeklySummaryCard
+      summary={summary}
+      streak={progress.streak.current}
+      title="Last week"
+      onClose={() => dismissWeekly(lastMonday)}
+    />
+  );
+}
+
 /** Today dashboard (Phase 20, wireframe "Today"). */
 export default function Today() {
   const navigate = useNavigate();
@@ -235,6 +268,10 @@ export default function Today() {
           <Stat label="Eye rests" value={String(stats?.eyeRestsDone ?? 0)} />
         </div>
       </div>
+
+      <StreakCard />
+
+      <WeeklyCard />
 
       <TipsForYou />
 

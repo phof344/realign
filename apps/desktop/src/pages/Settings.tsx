@@ -19,6 +19,7 @@ import { useNudges } from "@/nudges/nudge-manager";
 import { usePose } from "@/pose/use-pose";
 import { usePostureMonitor } from "@/posture/posture-monitor";
 import { useReminderSettings } from "@/reminders/reminder-manager";
+import { GOAL_OPTIONS, setStreakGoal, useProgress } from "@/achievements/progress";
 import { resetAllSettings } from "@/settings/reset";
 import { useAppStore, type Theme } from "@/store/app-store";
 import { cn } from "@/lib/utils";
@@ -261,6 +262,7 @@ function CameraSection() {
 
 function PostureSection() {
   const { settings, monitor } = usePostureMonitor();
+  const { goal } = useProgress();
   const toggleIssue = (issue: Issue, on: boolean) =>
     monitor.updateSettings({
       ignoredIssues: on
@@ -304,6 +306,23 @@ function PostureSection() {
             </label>
           ))}
         </div>
+      </Row>
+      <Row
+        title="Daily goal"
+        hint="Share of monitored time in good posture for a day to count toward your streak."
+      >
+        <select
+          id="settings-streak-goal"
+          className="h-8 rounded-md border bg-card px-2 text-sm"
+          value={goal.goodPct}
+          onChange={(e) => setStreakGoal(Number(e.target.value))}
+        >
+          {GOAL_OPTIONS.map((p) => (
+            <option key={p} value={p}>
+              {p}% good
+            </option>
+          ))}
+        </select>
       </Row>
       <Row title="Calibration" hint="Redo it after moving your desk, camera or chair.">
         <Button size="sm" variant="outline" asChild>

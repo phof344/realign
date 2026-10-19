@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import AppLayout from "@/components/AppLayout";
+import Achievements from "@/pages/Achievements";
 import { useCalibrations } from "@/posture/calibration-store";
 import { startAppController } from "@/store/app-controller";
 import { useAppStore } from "@/store/app-store";
@@ -47,6 +48,7 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="today" element={<Today />} />
           <Route path="history" element={<History />} />
+          <Route path="achievements" element={<Achievements />} />
           <Route path="reminders" element={<Reminders />} />
           <Route path="stretches" element={<StretchesRoute />} />
           <Route path="settings" element={<Settings />} />

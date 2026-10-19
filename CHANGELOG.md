@@ -34,6 +34,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Today dashboard: live score gauge with state and tip (camera preview toggle), sitting time, good-posture %, breaks and eye rests from saved data, water ring, today's posture timeline in 5-minute blocks, most common slip, and quick actions (pause, recalibrate, start break) (Phase 20).
 - History: day / week / month views with average score, good posture %, sitting and breaks (each compared with the previous period), good-posture and score charts, sitting time with breaks, most common issues, reminder follow-through, a 12-week calendar heatmap, a table view and an empty state (Phase 21).
 - Tips for you: 1–3 personal recommendations on Today from the last week of data (issues, score late in sessions, afternoon slumps, water timing, skipped breaks and eye rests, ignored nudges, long sessions), each with the data behind it and an action; helped / not for me / dismiss feedback; starter tips for new users (Phase 22).
+- Streaks and achievements: a daily good-posture goal (adjustable) with a streak that study-free days don't break, 16 badges with progress, a quiet corner note when one unlocks, and a weekly summary (on Today at the start of each week and on the new Achievements page) that can be copied or saved as a shareable image (Phase 23).
 
 ### Changed
 - Calibrations, posture settings, theme and water are stored in SQLite instead of localStorage; existing data is imported once (Phase 13).

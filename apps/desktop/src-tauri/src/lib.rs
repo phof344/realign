@@ -3,6 +3,7 @@ mod hotkey;
 mod overlay;
 mod permissions;
 mod reminder;
+mod share;
 mod tray;
 mod window;
 
@@ -49,6 +50,7 @@ pub fn run() {
             reminder::show_reminder,
             reminder::hide_reminder,
             reminder::open_main,
+            share::save_image,
             window::is_window_visible
         ])
         .run(tauri::generate_context!())
