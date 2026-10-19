@@ -4,6 +4,18 @@ Re:Align uses **one** Supabase project for both development and production. That
 simple and free, but it means every migration you push goes straight to real users' data. Use the
 dry run, and take a backup before anything destructive.
 
+| | |
+| --- | --- |
+| Project | **realign** |
+| Reference ID | `mwwuwftqtqptbtnbyeuz` (URL `https://mwwuwftqtqptbtnbyeuz.supabase.co`) |
+| Region | Northeast Asia (Seoul), ap-northeast-2 |
+| Account | A separate Supabase account from the team's other projects (itapon, schoolfix) |
+| GitHub integration | Not connected on purpose: migrations are pushed by hand after a dry run |
+
+The Supabase CLI on a PC can only be logged in to one account at a time. If `pnpm exec supabase
+projects list` doesn't show `realign`, run `pnpm exec supabase logout`, then `pnpm exec supabase
+login` with the Re:Align account.
+
 ## What's in `supabase/`
 
 - `config.toml`: CLI settings (project id `realign`).
@@ -26,24 +38,32 @@ Every table has:
 delete only rows where `user_id = auth.uid()`. The `anon` role has no access at all. Each table
 has a `(user_id, server_updated_at)` index for pulls, and the big tables also have time indexes.
 
-## One-time setup
+## Status
 
-1. Create the project at <https://supabase.com/dashboard>:
-   - Name: `realign`
-   - Region: **Southeast Asia (Singapore)**, the closest to the Philippines
-   - Save the database password in your password manager
-2. Log in and link the CLI from the repo root:
+`20261019120000_initial_schema.sql` was pushed on 2026-10-19 to a project that was empty
+beforehand. A read-only check confirmed:
+
+- 10 tables, all with RLS
+- 40 policies, all for `authenticated` only
+- 20 triggers and 10 pull indexes
+- `anon` can't read any table
+- the migration is recorded
+
+`supabase db advisors` reported no issues.
+
+## Setting up a new PC
+
+1. Log in with the Re:Align account and link the CLI from the repo root:
 
    ```bash
    pnpm exec supabase login
    ```
 
    ```bash
-   pnpm db:link --project-ref <your-project-ref>
+   pnpm db:link --project-ref mwwuwftqtqptbtnbyeuz
    ```
 
-   The project ref is the `xxxx` in `https://xxxx.supabase.co`.
-3. Preview, then apply the migrations:
+2. For a new migration (`pnpm db:new <name>`), preview it, then apply it:
 
    ```bash
    pnpm db:push:dry
@@ -53,7 +73,7 @@ has a `(user_id, server_updated_at)` index for pulls, and the big tables also ha
    pnpm db:push
    ```
 
-4. Copy **Project URL** and **anon public** key (Project Settings › API) into
+3. Copy **Project URL** and **anon public** key (Project Settings › API keys) into
    `apps/desktop/.env.local` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Phase 29 uses
    them. The `service_role` key bypasses RLS: never put it in the app or in git.
 
