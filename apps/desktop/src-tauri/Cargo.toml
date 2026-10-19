@@ -1,5 +1,5 @@
 [package]
-name = "desktop"
+name = "realign"
 version = "0.1.0"
 description = "Re:Align — AI posture companion"
 authors = ["Re:Align"]
@@ -11,14 +11,14 @@ edition = "2024"
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "desktop_lib"
+name = "realign_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon"] }
+tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -31,6 +31,3 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
-
-[target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_UI_Shell"] }

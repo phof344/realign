@@ -121,7 +121,7 @@ Whole process tree: `desktop.exe` plus every WebView2 child, about 60 s each, wi
 | CPU delegate is viable (38 ms/frame at 5 fps) | Phase 6: keep the CPU fallback for machines without working WebGL |
 
 ## How to re-run
-1. Check out `spike/phase-2`, then run `pnpm tauri build --no-bundle` in `apps/desktop`.
+1. The harness was removed from `main` in Phase 3. Check out the tag with `git checkout spike-phase-2` (it is the old single-package layout), run `pnpm install`, then run `pnpm tauri build --no-bundle` in `apps/desktop`.
 2. Run a scenario:
    ```bash
    bash spikes/run.sh "model=lite;delegate=GPU;fps=5;warmup=90;hide=hide:420"

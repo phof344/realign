@@ -1,0 +1,12 @@
+# Generated / vendored
+pnpm-lock.yaml
+**/dist
+**/src-tauri/target
+**/src-tauri/gen
+**/src-tauri/icons
+
+# Hand-written docs: keep their table layout as written
+*.md
+
+# Throwaway Phase 2 harness output
+spikes/results

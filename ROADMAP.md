@@ -401,14 +401,14 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 3 — Monorepo scaffold & tooling
 **Goal:** A clean project structure you won't need to rework later.
-- [ ] Set up pnpm workspaces with `apps/desktop`, `apps/companion`, `packages/posture-core`, `packages/shared-types`, and `packages/ui`.
-- [ ] TypeScript strict mode, with a shared `tsconfig` base.
-- [ ] ESLint + Prettier; `cargo fmt` + `clippy` for Rust.
-- [ ] Vitest for TS unit tests and `cargo test` for Rust.
-- [ ] Tailwind + shadcn/ui in the desktop app.
-- [ ] GitHub Actions CI on every push: lint, typecheck, test, and a `tauri build` on `windows-latest`.
-- [ ] Conventional commits and a `CHANGELOG.md`.
-- [ ] Root `README.md` with setup steps.
+- [x] Set up pnpm workspaces with `apps/desktop`, `apps/companion`, `packages/posture-core`, `packages/shared-types`, and `packages/ui`. → packages are consumed as TS source via `workspace:*`; spike harness removed (kept at tag `spike-phase-2`); crate renamed to `realign`
+- [x] TypeScript strict mode, with a shared `tsconfig` base. → `tsconfig.base.json` (TS 6)
+- [x] ESLint + Prettier; `cargo fmt` + `clippy` for Rust. → ESLint 10 flat config, Prettier + Tailwind class sorting, clippy `-D warnings`
+- [x] Vitest for TS unit tests and `cargo test` for Rust. → first tests: `posture-core` geometry helpers
+- [x] Tailwind + shadcn/ui in the desktop app. → Tailwind v4; theme tokens in `packages/ui`; Button + Card
+- [ ] GitHub Actions CI on every push: lint, typecheck, test, and a `tauri build` on `windows-latest`. → `.github/workflows/ci.yml` written; **not yet run on GitHub**
+- [x] Conventional commits and a `CHANGELOG.md`.
+- [x] Root `README.md` with setup steps.
 
 **Done when:** CI is green on an empty-but-structured repo.
 
