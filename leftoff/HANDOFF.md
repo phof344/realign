@@ -53,11 +53,11 @@ In rough priority order:
 | 1 | **Back up `~/.tauri/realign-updater.key`** (password manager) | If it's lost, installed apps can never update again | Copy the file contents somewhere safe |
 | 2 | **Push to GitHub** | First CI run on Phases 12–30 will surface any build problems on a clean machine | `git push origin main` |
 | 3 | **Try the app once** with your account | Nothing since Phase 7 has been run end to end | `pnpm dev`, create an account, watch Account › Sync and the Supabase Table Editor |
-| 4 | Google sign-in | The Google button won't work until it's configured | [supabase.md › Turning on Google sign-in](supabase.md) |
-| 5 | Releases repo + secrets | Needed before the first tagged release / auto-update | [releasing.md › One-time setup](releasing.md) |
+| 4 | Google sign-in | The Google button won't work until it's configured | [supabase.md › Turning on Google sign-in](../docs/supabase.md) |
+| 5 | Releases repo + secrets | Needed before the first tagged release / auto-update | [releasing.md › One-time setup](../docs/releasing.md) |
 | 6 | Sentry project + DSN | Crash reports and in-app "Send" for feedback | `.env.local` `VITE_SENTRY_DSN` + CI secret `SENTRY_DSN` |
-| 7 | Custom SMTP (e.g. Brevo) | Built-in email only reaches your team's addresses | [supabase.md › Email sending](supabase.md) (needed before any other users) |
-| 8 | Code signing | Removes the SmartScreen warning | [code-signing.md](code-signing.md) (before the public beta) |
+| 7 | Custom SMTP (e.g. Brevo) | Built-in email only reaches your team's addresses | [supabase.md › Email sending](../docs/supabase.md) (needed before any other users) |
+| 8 | Code signing | Removes the SmartScreen warning | [code-signing.md](../docs/code-signing.md) (before the public beta) |
 | 9 | Upgrade Node 20 → 22 LTS | Node 20 is end-of-life | `winget install OpenJS.NodeJS.LTS`, then `pnpm install` |
 
 ---

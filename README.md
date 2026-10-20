@@ -2,7 +2,7 @@
 
 AI posture companion for Windows. It watches your posture through the webcam with on-device AI and nudges you gently, without breaking your focus. It also reminds you about breaks, eye rest, stretching, and water.
 
-- **Start here:** [docs/HANDOFF.md](docs/HANDOFF.md) (where building stopped, what's next) · [docs/SYSTEM.md](docs/SYSTEM.md) (how it's built) · [docs/USER-MANUAL.md](docs/USER-MANUAL.md) (how to use it)
+- **Start here:** [leftoff/HANDOFF.md](leftoff/HANDOFF.md) (where building stopped, what's next) · [leftoff/SYSTEM.md](leftoff/SYSTEM.md) (how it's built) · [leftoff/USER-MANUAL.md](leftoff/USER-MANUAL.md) (how to use it)
 - **Plan:** [ROADMAP.md](ROADMAP.md) (42 phases), progress tracked in [docs/phase-tracker.csv](docs/phase-tracker.csv)
 - **Product:** [docs/product-brief.md](docs/product-brief.md) · [docs/success-criteria.md](docs/success-criteria.md)
 - **Tech de-risking:** [docs/spikes.md](docs/spikes.md)
@@ -18,6 +18,7 @@ packages/
   shared-types/   Types shared across apps and packages
   ui/             Shared design tokens (Tailwind v4 theme)
 docs/             Product docs and spike results
+leftoff/          System docs, user manual and handoff (where building stopped)
 spikes/           Phase 2 measurement scripts (harness lives at git tag `spike-phase-2`)
 ```
 

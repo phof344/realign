@@ -90,7 +90,8 @@ realign/
 │  ├─ shared-types/            Types shared across apps
 │  └─ ui/                      theme.css: brand tokens (Align Teal, Glow Amber, Soft Coral), font
 ├─ supabase/                   config.toml + migrations/ (cloud schema)
-├─ docs/                       product, design, spikes, releasing, signing, supabase, these docs
+├─ docs/                       product, design, spikes, releasing, signing, supabase
+├─ leftoff/                    SYSTEM.md, USER-MANUAL.md, HANDOFF.md (this snapshot)
 ├─ spikes/                     Phase 2 measurement scripts
 ├─ .github/workflows/          ci.yml (push/PR), release.yml (v* tags)
 ├─ ROADMAP.md                  42-phase plan with per-phase status notes
@@ -216,7 +217,7 @@ Per-PC (never synced): `legacy_import_done`, `onboarding`, `tips_tour`, `consent
 ### 7.3 Cloud — Supabase project `realign`
 
 - Ref `mwwuwftqtqptbtnbyeuz`, region **Seoul (ap-northeast-2)**, its own Supabase account
-  (separate from itapon/schoolfix — never touch those). Details: [supabase.md](supabase.md).
+  (separate from itapon/schoolfix — never touch those). Details: [supabase.md](../docs/supabase.md).
 - Schema `supabase/migrations/20261019120000_initial_schema.sql`: the 10 synced tables in
   `public`, each with `user_id` (default `auth.uid()`), `server_updated_at` (trigger), RLS
   (authenticated, own rows only; anon none), last-write-wins trigger, `(user_id,
@@ -245,7 +246,7 @@ is held back. Backoff 30 s → 15 min. Mapping lives in `src/sync/tables.ts`.
 | `VITE_SENTRY_DSN` | `apps/desktop/.env.local` / CI secret `SENTRY_DSN` | ❌ empty — crash reports & online feedback off |
 | Updater signing key | `~/.tauri/realign-updater.key` (+ `.pub` in `tauri.conf.json`) | ✅ generated, **back it up**; CI secret not added |
 | Release publishing | public repo `alchemistUser/realign-releases` + secret `RELEASES_TOKEN` | ❌ not created |
-| Code signing | Azure Trusted Signing vars/secrets | ❌ not set (unsigned builds) — see [code-signing.md](code-signing.md) |
+| Code signing | Azure Trusted Signing vars/secrets | ❌ not set (unsigned builds) — see [code-signing.md](../docs/code-signing.md) |
 | Google OAuth | Google Cloud client + Supabase provider | ❌ not set |
 
 Templates: `apps/desktop/.env.example`. Never commit `.env.local`, keys, or
@@ -266,7 +267,7 @@ pnpm db:push:dry && pnpm db:push             # cloud migrations (CLI logged in t
 MediaPipe model and WASM are downloaded automatically before dev/build (git-ignored).
 Releases: push a `v*` tag → `.github/workflows/release.yml` builds, (optionally signs), publishes
 to the releases repo and updates `channel-{alpha,beta,stable}/latest.json`. Full steps:
-[releasing.md](releasing.md).
+[releasing.md](../docs/releasing.md).
 
 ---
 
@@ -295,8 +296,8 @@ to the releases repo and updates `channel-{alpha,beta,stable}/latest.json`. Full
 | [CHANGELOG.md](../CHANGELOG.md) | User-visible changes |
 | [USER-MANUAL.md](USER-MANUAL.md) | How to use the app |
 | [HANDOFF.md](HANDOFF.md) | Where building stopped, what to do next |
-| [product-brief.md](product-brief.md), [success-criteria.md](success-criteria.md) | Product goals and metrics |
-| [spikes.md](spikes.md) | Phase 2 technical findings |
-| [design/](design/) | Teardown, flows, brand, wireframes |
-| [supabase.md](supabase.md) | Cloud project, schema, auth, sync |
-| [releasing.md](releasing.md), [code-signing.md](code-signing.md) | Shipping |
+| [product-brief.md](../docs/product-brief.md), [success-criteria.md](../docs/success-criteria.md) | Product goals and metrics |
+| [spikes.md](../docs/spikes.md) | Phase 2 technical findings |
+| [design/](../docs/design/) | Teardown, flows, brand, wireframes |
+| [supabase.md](../docs/supabase.md) | Cloud project, schema, auth, sync |
+| [releasing.md](../docs/releasing.md), [code-signing.md](../docs/code-signing.md) | Shipping |
