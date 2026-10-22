@@ -9,7 +9,7 @@
 
 - **Last finished phase:** **Phase 31, account management & data rights.**
 - **Next phase:** **Phase 32, companion PWA scaffold & phone inference.**
-- **Branch:** everything is on `main`, which is **~25 commits ahead of GitHub** (Phases 12–31 plus
+- **Branch:** everything is on `main`, which is **~28 commits ahead of GitHub** (Phases 12–31 plus
   docs). It has **never been pushed or run through CI**.
 - **Cloud:** Supabase project `realign` (ref `mwwuwftqtqptbtnbyeuz`) has the schema, RLS and auth
   settings live. The CLI on the dev PC is logged in to that account and linked. The

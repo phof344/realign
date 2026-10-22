@@ -47,7 +47,7 @@ Each phase was verified with typecheck, ESLint, Prettier, `cargo clippy -D warni
 and builds. **Nothing has been exercised end to end in the running app since Phase 7.** Every
 phase in ROADMAP.md has a "⚠️ Status … Not verified" note listing what is untested.
 
-**Git:** `main` is ~25 commits ahead of `origin/main` (Phases 12–31 and docs). They have never run
+**Git:** `main` is ~28 commits ahead of `origin/main` (Phases 12–31 and docs). They have never run
 through CI. Nothing is tagged for release yet.
 
 ---
