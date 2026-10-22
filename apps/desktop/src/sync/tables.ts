@@ -1,7 +1,7 @@
-// What syncs and how each table maps between local SQLite and Supabase (Phase 30).
+// What syncs and how each table maps between local SQLite and Supabase (Phases 30–31).
 //
 // Not synced: posture_days (a per-PC rollup of minutes older than a year; the cloud keeps the
-// minutes), profile (Phase 31), and the local-only tables (sync_*, entitlement, survey_answers).
+// minutes), and the local-only tables (sync_*, entitlement, survey_answers).
 
 export interface TableSpec {
   /** Same name locally and in Supabase. */
@@ -36,6 +36,17 @@ export const TABLES: TableSpec[] = [
     columns: ["id", "name", "platform", "last_seen", ...SYNC],
     timestamps: ["last_seen", "updated_at", "deleted_at"],
     json: [],
+    bools: [],
+    onConflict: "id",
+  },
+  {
+    // One row per user: id = user id (Phase 31). The cloud table also has user_id; RLS
+    // supplies it, so it isn't part of the local row.
+    name: "profile",
+    key: "id",
+    columns: ["id", "display_name", "goals", "created_at", ...SYNC],
+    timestamps: ["created_at", "updated_at", "deleted_at"],
+    json: ["goals"],
     bools: [],
     onConflict: "id",
   },

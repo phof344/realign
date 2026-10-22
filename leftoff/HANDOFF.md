@@ -1,18 +1,19 @@
 # Re:Align — Where We Left Off & What's Next
 
-*Written 2026-10-20, after Phase 30. Read with [SYSTEM.md](SYSTEM.md) (how it's built) and
+*Written 2026-10-22, after Phase 31. Read with [SYSTEM.md](SYSTEM.md) (how it's built) and
 [ROADMAP.md](../ROADMAP.md) (the plan).*
 
 ---
 
 ## 1. Where building stopped
 
-- **Last finished phase:** **Phase 30, sync engine** (commit `4f9c1a5`).
-- **Next phase:** **Phase 31, account management & data rights.**
-- **Branch:** everything is on `main`, which is **~23 commits ahead of GitHub** (Phases 12–30 plus
+- **Last finished phase:** **Phase 31, account management & data rights.**
+- **Next phase:** **Phase 32, companion PWA scaffold & phone inference.**
+- **Branch:** everything is on `main`, which is **~25 commits ahead of GitHub** (Phases 12–31 plus
   docs). It has **never been pushed or run through CI**.
 - **Cloud:** Supabase project `realign` (ref `mwwuwftqtqptbtnbyeuz`) has the schema, RLS and auth
-  settings live. The CLI on the dev PC is logged in to that account and linked.
+  settings live. The CLI on the dev PC is logged in to that account and linked. The
+  `delete-account` Edge Function is written but **not deployed**.
 
 ### Phase-by-phase state
 
@@ -28,8 +29,9 @@
 | 28 | ✅ Done | Schema deployed to `realign` |
 | 29 | ✅ Built | Sign-in (email, link, Google, reset); **Google OAuth client not created** |
 | 30 | ✅ Built | Sync; **never run against Supabase** |
-| **31** | ⬜ **Next** | |
-| 32–41 | ⬜ Not started | |
+| 31 | ✅ Built | Profile sync, export, account deletion, keep/wipe sign-out; **Edge Function not deployed** |
+| **32** | ⬜ **Next** | Companion PWA |
+| 33–41 | ⬜ Not started | |
 
 ### The standing rules this project runs on
 
@@ -51,14 +53,15 @@ In rough priority order:
 | # | Task | Why | How |
 | --- | --- | --- | --- |
 | 1 | **Back up `~/.tauri/realign-updater.key`** (password manager) | If it's lost, installed apps can never update again | Copy the file contents somewhere safe |
-| 2 | **Push to GitHub** | First CI run on Phases 12–30 will surface any build problems on a clean machine | `git push origin main` |
-| 3 | **Try the app once** with your account | Nothing since Phase 7 has been run end to end | `pnpm dev`, create an account, watch Account › Sync and the Supabase Table Editor |
-| 4 | Google sign-in | The Google button won't work until it's configured | [supabase.md › Turning on Google sign-in](../docs/supabase.md) |
-| 5 | Releases repo + secrets | Needed before the first tagged release / auto-update | [releasing.md › One-time setup](../docs/releasing.md) |
-| 6 | Sentry project + DSN | Crash reports and in-app "Send" for feedback | `.env.local` `VITE_SENTRY_DSN` + CI secret `SENTRY_DSN` |
-| 7 | Custom SMTP (e.g. Brevo) | Built-in email only reaches your team's addresses | [supabase.md › Email sending](../docs/supabase.md) (needed before any other users) |
-| 8 | Code signing | Removes the SmartScreen warning | [code-signing.md](../docs/code-signing.md) (before the public beta) |
-| 9 | Upgrade Node 20 → 22 LTS | Node 20 is end-of-life | `winget install OpenJS.NodeJS.LTS`, then `pnpm install` |
+| 2 | **Push to GitHub** | First CI run on Phases 12–31 will surface any build problems on a clean machine | `git push origin main` |
+| 3 | **Try the app once** with your account | Nothing since Phase 7 has been run end to end | `pnpm dev`, create an account, try profile, export, sign-out wipe and account deletion |
+| 4 | **Deploy the delete-account function** | Account deletion returns an error until it exists | Confirm the linked project is `realign`, then `pnpm exec supabase functions deploy delete-account` |
+| 5 | Google sign-in | The Google button won't work until it's configured | [supabase.md › Turning on Google sign-in](../docs/supabase.md) |
+| 6 | Releases repo + secrets | Needed before the first tagged release / auto-update | [releasing.md › One-time setup](../docs/releasing.md) |
+| 7 | Sentry project + DSN | Crash reports and in-app "Send" for feedback | `.env.local` `VITE_SENTRY_DSN` + CI secret `SENTRY_DSN` |
+| 8 | Custom SMTP (e.g. Brevo) | Built-in email only reaches your team's addresses | [supabase.md › Email sending](../docs/supabase.md) (needed before any other users) |
+| 9 | Code signing | Removes the SmartScreen warning | [code-signing.md](../docs/code-signing.md) (before the public beta) |
+| 10 | Upgrade Node 20 → 22 LTS | Node 20 is end-of-life | `winget install OpenJS.NodeJS.LTS`, then `pnpm install` |
 
 ---
 
@@ -77,64 +80,56 @@ this order:
 4. **Sign-in:** email confirm link, sign-in link, reset link, Google (deep links coming back into
    the app); tokens in Credential Manager; still signed in after a restart.
 5. **Sync:** first-sign-in upload with real history; two PCs editing offline, then converging;
-   upload on Quit; other-account block.
-6. **Performance (Phase 24 targets):** background CPU < 5 %, RAM < 250 MB, no leak over 24 h,
+   profile name reaching the other PC; upload on Quit; other-account block.
+6. **Data rights:** export with real history (check every table and that the cloud copy is
+   present); deploy the delete-account function and delete a throwaway account (confirm all rows
+   are gone); sign out with keep vs delete data, then sign in with a different account.
+7. **Performance (Phase 24 targets):** background CPU < 5 %, RAM < 250 MB, no leak over 24 h,
    tray in < 2 s. Check that the WebView2 low-memory mode doesn't slow hidden monitoring.
-7. **Updates and uninstall:** tag `v0.1.1-alpha.1`, update from 0.1.0, uninstall with and without
+8. **Updates and uninstall:** tag `v0.1.1-alpha.1`, update from 0.1.0, uninstall with and without
    deleting data.
-8. **Crash pipeline:** Debug page crash buttons, with Sentry on.
-9. **Phase 11 accuracy harness:** labelled recordings to tune the posture thresholds (this also
-   closes milestone M1).
+9. **Crash pipeline:** Debug page crash buttons, with Sentry on.
+10. **Phase 11 accuracy harness:** labelled recordings to tune the posture thresholds (this also
+    closes milestone M1).
 
 Each phase's "⚠️ Status" block in ROADMAP.md lists its specific gaps.
 
 ---
 
-## 4. Next: Phase 31 — Account management & data rights
+## 4. Next: Phase 32 — Companion PWA scaffold & phone inference
 
-**Goal:** respect user data rights under the Philippine Data Privacy Act (RA 10173). This also
-unblocks the "another account on this PC" case left by Phase 30.
+**Goal:** turn a phone into a posture camera without installing an app. The phone runs MediaPipe
+itself and sends only landmarks; nothing is stored.
 
 Suggested build plan for this codebase:
 
-1. **Profile screen** (Account page): display name, and an avatar optional.
-   - Start syncing the `profile` table, which exists locally and in the cloud with `id =
-     user id`. Add it to `src/sync/tables.ts` and an outbox trigger (local migration 0005).
-   - An avatar needs a Supabase Storage bucket with an RLS policy (new Supabase migration).
-     Consider initials-only to keep it small.
-2. **Export my data** (Settings › Privacy, already a placeholder row):
-   - Local: dump every table from SQLite to JSON (and CSV for the big ones: sessions, minutes,
-     logs).
-   - Cloud: when signed in, also `select *` the user's rows from each synced table.
-   - Save to `Documents\Re-Align` (reuse `save_report`, or a new `save_export` Rust command for
-     a zip).
-3. **Delete my account:**
-   - A Supabase **Edge Function** (`supabase/functions/delete-account`) that verifies the
-     caller's JWT and calls `auth.admin.deleteUser(uid)` with the service role. All tables
-     cascade on `auth.users` delete.
-   - The app needs a typed confirmation ("delete"), then signs out and offers to wipe local data.
-   - Deploy with `pnpm exec supabase functions deploy delete-account`. Check the target first.
-4. **Sign out and keep / wipe local data:**
-   - *Keep:* the current behaviour.
-   - *Wipe:* clear the synced tables, `sync_outbox`, `sync_local`'s `account_user_id` and cursors,
-     then reset stores (similar to `settings/reset.ts`). This lets a different account use the PC.
-5. Update `docs/supabase.md`, the user manual (§13, §16, §18) and ROADMAP.
+1. **Make `apps/companion` a real PWA** (it is still the placeholder): Vite + React app with a
+   manifest, service worker / `vite-plugin-pwa`, icons, and an offline shell. It must be served
+   over **HTTPS** for camera access, so plan on Vercel.
+2. **Camera setup screen:** rear/front camera choice, framing guide with an illustration for
+   propping the phone at your side, and clear permission/error states.
+3. **On-device inference:** reuse the desktop worker pattern and `packages/posture-core`; load
+   MediaPipe Tasks Vision on the phone (WASM, GPU delegate with CPU fallback). Target **≥ 5 fps**
+   on a mid-range Android phone.
+4. **Wake Lock** (with a dimmed "low power" screen) and a visible pause control.
+5. **Device support pass:** test on a mid-range Android and iOS Safari; check thermal/battery
+   behaviour over 10 minutes.
+6. Update the user manual and ROADMAP/CHANGELOG when it is built.
 
-**Done when:** the export is complete, and deletion leaves nothing in the cloud.
+**Done when:** the phone page runs pose detection at 5 fps or more on a mid-range Android phone.
 
 ---
 
-## 5. After Phase 31
+## 5. After Phase 32
 
 | Phase | What | Key dependencies / notes |
 | --- | --- | --- |
-| **32** | Phone companion PWA: phone camera, MediaPipe on the phone, Wake Lock | Deploy `apps/companion` on Vercel (HTTPS required). Test on mid-range Android and iOS Safari. Reuse `posture-core` |
 | **33** | Pairing (QR) + WebRTC data channel carrying landmarks only | Supabase Realtime for signaling; an Edge Function for guest pairing tokens; protocol types in `shared-types` |
 | **34** | Side-view metrics, source switching (webcam / phone / both), resilience | Separate phone calibration; fall back to the webcam. **Milestone M3** |
 | **35** | Premium **mockup**: entitlement layer (always premium), pricing page, mock checkout (GCash/Maya/Card **visual only**, no data collected), "Demo mode" labels | `entitlement` table already exists locally. Write `docs/billing-future.md` |
 | **36** | Legal: RA 10173 privacy policy, Terms, "not a medical device", NPC registration check, license notices | Consent recording already exists (bump `CONSENT_VERSION` when the policy changes) |
 | **37** | Accessibility (WCAG AA, reduced motion), i18n extraction (Filipino/Taglish stretch), polish, multi-monitor overlay check | |
-| **38** | Public beta (50–100 students), opt-in PostHog funnel events, community group, weekly beta releases | Needs to-do items 2, 5–8 above and the verification backlog |
+| **38** | Public beta (50–100 students), opt-in PostHog funnel events, community group, weekly beta releases | Needs to-do items 2, 6–9 above and the verification backlog |
 | **39** | Landing page (Vercel), downloads, winget / Microsoft Store, TikTok/IG content, press kit | |
 | **40** | v1.0: feature freeze, regression + accuracy pass, tag `v1.0.0`, launch, 72 h watch. **Milestone M4** | |
 | **41** | Ongoing: patch/feature releases, metrics reviews, dependency updates, backlog | |
@@ -154,7 +149,10 @@ distance, an AI coach, a custom classifier, study-group challenges.
 | Phase 11 deferred | ROADMAP |
 | Closed alpha with testers skipped (in-app survey tools kept) | ROADMAP Phase 27 |
 | **One Supabase project** (`realign`, Seoul) for dev and prod; GitHub integration off; migrations pushed by hand after a dry run | docs/supabase.md |
-| Sync pulls by server time; last write wins; posture_days not synced; active calibration per PC; first account owns a PC's data | docs/supabase.md, Phase 30 |
+| Sync pulls by server time; last write wins; posture_days not synced; active calibration per PC; first account owns a PC's data until "delete data" is chosen | docs/supabase.md, Phases 30–31 |
+| Profile display name syncs; the avatar is initials only (no photo, no Storage bucket) | Phase 31 |
+| Export is JSON for every table plus CSV for the big ones, saved to `Documents\Re-Align`; no zip | Phase 31 |
+| Account deletion uses an Edge Function with the service role; `auth.users` delete cascades to every table | Phase 31 |
 | Releases from a separate **public** repo `realign-releases`; alpha/beta/stable channels | docs/releasing.md |
 | Ship the alpha unsigned; sign before the public beta | docs/code-signing.md |
 | GPU "Auto" = integrated on battery | Phase 24 |
@@ -164,5 +162,5 @@ distance, an AI coach, a custom classifier, study-group challenges.
 ## 7. How to resume
 
 1. Open the repo in VS Code and start a Claude session in it.
-2. Optionally do to-do items 1–3 above first.
-3. Say **"start phase 31"**.
+2. Optionally do to-do items 1–4 above first.
+3. Say **"start phase 32"**.

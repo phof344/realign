@@ -141,7 +141,33 @@ export async function signInWithGoogle(): Promise<void> {
 /** Signs out on this PC only; other PCs stay signed in. Local data is kept. */
 export async function signOut(): Promise<void> {
   await run(async () => ({ data: null, ...(await client().auth.signOut({ scope: "local" })) }));
-  set({ recovery: false, notice: null });
+  set({
+    recovery: false,
+    notice: { kind: "info", text: "Signed out on this PC." },
+  });
+}
+
+/**
+ * Delete the account and every row in the cloud (Phase 31). The Edge Function verifies this
+ * PC's JWT and uses the service role; the app never sees that key. Local data stays until the
+ * caller chooses to wipe it.
+ */
+export async function deleteAccount(): Promise<void> {
+  const c = client();
+  const { error } = await c.functions.invoke("delete-account", { method: "POST" });
+  if (error) {
+    throw new Error(
+      explain("Couldn't delete the account. Check your connection and try again. " + error.message),
+    );
+  }
+  // The user no longer exists, so clear this PC's local session without another server call.
+  await c.auth.signOut({ scope: "local" }).catch(() => {});
+  set({
+    status: "signed-out",
+    user: null,
+    recovery: false,
+    notice: { kind: "info", text: "Your account and its cloud data are deleted." },
+  });
 }
 
 export function clearNotice(): void {

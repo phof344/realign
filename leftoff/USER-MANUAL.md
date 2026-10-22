@@ -258,8 +258,8 @@ calibration**.
 | **Nudges** | Screen-edge glow on/off and strength; quiet notification; soft chime; Focus mode; **Quiet hours** (e.g. 22:00–07:00); a note on whether nudges can show right now |
 | **Reminders** | A summary; change the details on the **Reminders** page |
 | **Startup & look** | **Start at login**; **Theme** (System / Light / Dark); **Setup** (run first-time setup again) |
-| **Privacy** | **Pause the camera** (15 min, 1 h, until tomorrow); **Send crash reports** (off by default); **Alpha questions** (on in test builds); Export my data (coming soon) |
-| **Account** | Sign-in and sync status |
+| **Privacy** | **Pause the camera** (15 min, 1 h, until tomorrow); **Send crash reports** (off by default); **Alpha questions** (on in test builds); **Export my data** (JSON and CSV files in `Documents\Re-Align`) |
+| **Account** | Sign-in and sync status, profile name, sign-out choice and account deletion |
 | **About** | Version; **Updates** (channel, Check now); last start time; **Logs & feedback**; where your data is stored |
 | **Reset to defaults** | Puts every setting back. Calibrations and history are kept |
 
@@ -281,17 +281,24 @@ across PCs.
 
 When you're signed in, the Account page shows:
 
+- **Profile:** a display name and an initials avatar (no photo is uploaded). The name syncs to
+  your other PCs.
 - **Sync:** status (Synced / Syncing / Offline / Sync problem), last sync, changes waiting, and
   **Sync now**. Sync runs every few minutes, when you're back online, and when you quit.
 - **Your PCs:** every PC on your account, by its Windows name.
-- **Sign out on this PC:** your data stays on this PC.
+- **Sign out on this PC:** choose **keep data** (the usual behaviour) or **delete data on this
+  PC**. Deleting removes your history, calibrations and settings here; data already in your
+  account stays in the cloud.
+- **Delete account:** permanently deletes your account and everything Re:Align saved for it in the
+  cloud. Type `delete` to confirm. You can then choose whether to delete the copy on this PC.
 
-**What syncs:** settings (not setup progress, camera choice, consent or update channel),
-calibrations, study history, reminders, water and badges. **Never synced:** video (never stored at
-all).
+**What syncs:** profile name, settings (not setup progress, camera choice, consent or update
+channel), calibrations, study history, reminders, water and badges. **Never synced:** video (never
+stored at all).
 
 **One PC, one account.** The first account you sign in with owns that PC's data. If someone else
-signs in on the same PC later, sync pauses so two people's data never mix.
+signs in on the same PC later, sync pauses so two people's data never mix; the second person can
+use **Sign out and delete data** (or the same offer after account deletion) to hand the PC over.
 
 Your sign-in is kept in **Windows Credential Manager**, not in a plain file.
 
@@ -339,11 +346,16 @@ have personal details removed.
 | --- | --- |
 | Settings and history | `%APPDATA%\com.realign.app\realign.db` (Settings › About › **Show in folder**) |
 | Logs | `%LOCALAPPDATA%\com.realign.app\logs` (Settings › About › **Show logs**) |
-| Saved images / reports | `Pictures\Re-Align`, `Documents\Re-Align` |
+| Saved images / reports / exports | `Pictures\Re-Align`, `Documents\Re-Align` |
 | Sign-in | Windows Credential Manager |
 
 History is kept for 12 months in full detail, then as daily totals. Re:Align backs up its data
 file before each update changes it.
+
+**Export my data** (Settings › Privacy) saves a complete JSON copy of the local database, plus CSV
+files for sessions, posture minutes, reminders and water, in
+`Documents\Re-Align\realign-export-<date-time>`. When you're signed in, the JSON also includes the
+rows stored in your account.
 
 ---
 
@@ -373,8 +385,8 @@ The uninstaller asks whether to **delete the application data**:
 - **Ticked:** removes settings, history, calibrations and logs.
 - **Unticked:** keeps them in case you reinstall.
 
-Either way, start-at-login is removed. Data already synced to your account stays there until
-account deletion arrives in a later update.
+Either way, start-at-login is removed. Data already synced to your account stays there; use
+**Account › Delete account** first if you want the cloud copy removed too.
 
 ---
 

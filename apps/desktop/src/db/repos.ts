@@ -36,6 +36,53 @@ export const devicesRepo = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// profile (one row per signed-in user, id = user id; Phase 31)
+// ---------------------------------------------------------------------------------------------
+
+export interface Profile {
+  id: string;
+  displayName: string | null;
+  goals: Record<string, unknown>;
+}
+
+export const profileRepo = {
+  async get(userId: string): Promise<Profile | null> {
+    const rows = await db().select<{ id: string; display_name: string | null; goals: string }[]>(
+      "SELECT id, display_name, goals FROM profile WHERE id = $1 AND deleted_at IS NULL",
+      [userId],
+    );
+    const r = rows[0];
+    if (!r) return null;
+    return {
+      id: r.id,
+      displayName: r.display_name,
+      goals: JSON.parse(r.goals) as Record<string, unknown>,
+    };
+  },
+
+  /** Create the row the first time this account is seen on this PC; harmless afterwards. */
+  async ensure(userId: string): Promise<void> {
+    const now = nowIso();
+    await db().execute(
+      `INSERT OR IGNORE INTO profile (id, display_name, goals, created_at, updated_at, device_id)
+       VALUES ($1, NULL, '{}', $2, $2, $3)`,
+      [userId, now, deviceId()],
+    );
+  },
+
+  async setDisplayName(userId: string, displayName: string): Promise<void> {
+    const now = nowIso();
+    await db().execute(
+      `INSERT INTO profile (id, display_name, goals, created_at, updated_at, device_id)
+       VALUES ($1, $2, '{}', $3, $3, $4)
+       ON CONFLICT(id) DO UPDATE SET
+         display_name = $2, updated_at = $3, device_id = $4, deleted_at = NULL`,
+      [userId, displayName.trim() || null, now, deviceId()],
+    );
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
 // settings (key → JSON value)
 // ---------------------------------------------------------------------------------------------
 

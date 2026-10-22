@@ -33,6 +33,7 @@ import { useAuth } from "@/account/auth";
 import { useSync } from "@/sync/engine";
 import { setAlphaSurveys, useAlphaSurveys } from "@/alpha/surveys";
 import { resetAllSettings } from "@/settings/reset";
+import { exportAllData, type ExportResult } from "@/privacy/export";
 import {
   CHANNELS,
   checkForUpdate,
@@ -538,10 +539,65 @@ function PrivacySection() {
         />
       </Row>
       <AlphaRow />
-      <Row title="Export my data" hint="Download everything Re:Align has saved.">
-        <span className="text-xs text-muted-foreground">Coming in Phase 31</span>
-      </Row>
+      <ExportRow />
     </Section>
+  );
+}
+
+function ExportRow() {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<ExportResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    try {
+      setResult(await exportAllData());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="border-b py-3 last:border-b-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Export my data</p>
+          <p className="text-xs text-muted-foreground">
+            Every saved number, as JSON, plus CSV for sessions, minutes, reminders and water. Your
+            cloud copy is included when you're signed in.
+          </p>
+        </div>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => void run()}>
+          {busy ? "Exporting…" : "Export my data"}
+        </Button>
+      </div>
+      {error && (
+        <p className="mt-2 text-xs text-destructive" role="alert">
+          Couldn't export: {error}
+        </p>
+      )}
+      {result && (
+        <div className="mt-2 grid gap-2 text-xs text-muted-foreground">
+          <p className="break-all" role="status">
+            Saved to {result.folder}
+            {result.cloudIncluded ? " (local and cloud)" : " (local only)"}.
+          </p>
+          {result.warnings.length > 0 && (
+            <p className="text-destructive">
+              Some cloud tables couldn't be read: {result.warnings.join("; ")}
+            </p>
+          )}
+          <div>
+            <Button size="sm" variant="outline" onClick={() => void revealItemInDir(result.folder)}>
+              Open folder
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

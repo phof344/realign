@@ -37,6 +37,12 @@ pub fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0004_sync_outbox.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 5,
+            description: "profile sync triggers",
+            sql: include_str!("../migrations/0005_profile_sync.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

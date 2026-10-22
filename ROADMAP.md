@@ -808,12 +808,12 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 - [x] Push: batch-upsert pending rows every N minutes and when the app closes. → every 5 minutes, 500 rows per request; tray **Quit** now asks the UI first and pushes for up to ~3.5 s (Rust exits anyway after 5 s); a row the server refuses is logged and skipped instead of blocking the rest
 - [x] Pull: fetch rows where `updated_at > last_pulled_at`. → by `server_updated_at` (server clock) per table with a 10 s overlap; pages of 1,000; timestamps normalised to the local ISO format
 - [x] Conflicts: last-write-wins per row; append-only logs can't conflict. → server trigger + local `WHERE excluded.updated_at > updated_at`; badges merge per code; the active calibration stays per PC
-- [x] First sign-in merge: upload existing local data under the new account. → the first account on a PC claims its data and queues everything once; a different account later is held back ("This PC's data belongs to another account") until Phase 31 adds wipe
+- [x] First sign-in merge: upload existing local data under the new account. → the first account on a PC claims its data and queues everything once; a different account later is held back ("This PC's data belongs to another account"); Phase 31 adds "sign out and delete data" so the PC can be handed over
 - [x] Retry with exponential backoff and an offline queue. → 30 s → 1 → 2 → 5 → 15 min; offline detection; the outbox is the queue
 - [x] Sync status in the UI: synced / syncing / offline / error. → Account › Sync (with "Sync now" and pending count) and Settings › Account
 - [x] Devices list (from the `devices` table). → Account › Your PCs, named after the Windows computer name
 - [ ] Integration tests: two simulated devices edit offline, then converge. → **deferred (tests skipped)**
-- Not synced on purpose: `posture_days` (a per-PC rollup; the cloud keeps the minutes) and `profile` (Phase 31)
+- Not synced on purpose: `posture_days` (a per-PC rollup; the cloud keeps the minutes). `profile` is synced from Phase 31.
 
 **Done when:** two PCs on the same account converge correctly after offline edits.
 
@@ -821,12 +821,14 @@ Each phase has a **Goal**, **Tasks**, and **Done when**. Don't start a phase unt
 
 #### Phase 31 — Account management & data rights
 **Goal:** Respect user data rights (RA 10173).
-- [ ] A profile screen: display name and avatar.
-- [ ] **Export my data** as JSON or CSV, covering both local and cloud data.
-- [ ] **Delete my account**: a Supabase edge function that removes all of the user's rows and the auth user, with confirmation.
-- [ ] "Sign out and keep / wipe local data".
+- [x] A profile screen: display name and avatar. → Account › Profile: display name is stored in the `profile` table (one row per user, id = user id) and now syncs; SQLite migration 0005 adds its outbox triggers. The avatar is initials only, so no photo or Storage bucket is needed.
+- [x] **Export my data** as JSON or CSV, covering both local and cloud data. → Settings › Privacy › Export my data: a JSON dump of every local table plus CSV for sessions, posture minutes, reminders and water, saved by the Rust `save_export` command to `Documents\Re-Align\realign-export-<stamp>\`. Signed in, the JSON also contains every synced cloud table (paginated) and notes any table that couldn't be read.
+- [x] **Delete my account**: a Supabase edge function that removes all of the user's rows and the auth user, with confirmation. → `supabase/functions/delete-account/index.ts` verifies the caller's JWT, then deletes the Auth user with the service role; every `public` table cascades. Account › Delete account requires typing "delete", then offers to wipe this PC's data.
+- [x] "Sign out and keep / wipe local data". → Account › Sign out offers **keep** (current behaviour) or **delete data on this PC**: clears the synced tables, local-only tables, outbox and `sync_local` state, then reloads. The same offer appears after account deletion. This also unblocks using a second account on the PC.
 
 **Done when:** export produces complete data, and deletion leaves nothing behind in the cloud.
+
+> ⚠️ **Status:** built; typecheck, lint, Clippy and build pass. **Waiting on you:** deploy the function (`pnpm exec supabase functions deploy delete-account`) and keep `SUPABASE_SERVICE_ROLE_KEY` set as a function secret. **Not verified (tests skipped):** no export or deletion has been run; the Edge Function has never been deployed or called, so the cloud cascade is unproven in practice.
 
 ---
 

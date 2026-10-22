@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { PostureState } from "@realign/shared-types";
 import { startAuth } from "@/account/auth";
+import { startProfile } from "@/account/profile";
 import { hydrateRecommendations } from "@/recommendations/use-recommendations";
 import { flushBeforeQuit, onPulled, startSync } from "@/sync/engine";
 import { hydrateProgress, refreshProgress, startProgress } from "@/achievements/progress";
@@ -81,6 +82,7 @@ export function startAppController(): void {
   reminderManager.start();
   startProgress();
   startAuth();
+  startProfile();
   startSync();
 
   // Quit from the tray: push what's queued (a few seconds at most), then close.

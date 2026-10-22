@@ -1,5 +1,6 @@
 mod db;
 mod diagnostics;
+mod export;
 mod gpu;
 mod hotkey;
 mod overlay;
@@ -94,6 +95,7 @@ pub fn run() {
             diagnostics::log_folder,
             diagnostics::save_report,
             diagnostics::force_panic,
+            export::save_export,
             startup::mark_ui_ready,
             startup::startup_times,
             gpu::set_gpu_preference,

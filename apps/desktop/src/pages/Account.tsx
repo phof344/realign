@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   clearNotice,
+  deleteAccount,
   sendPasswordReset,
   sendSignInLink,
   setNewPassword,
@@ -14,6 +15,9 @@ import {
   type AccountUser,
 } from "@/account/auth";
 import { DevicesCard, SyncCard } from "@/components/SyncStatus";
+import { profileRepo } from "@/db/repos";
+import { releaseLocalAccount, wipeLocalData } from "@/settings/wipe";
+import { syncNow } from "@/sync/engine";
 import { cn } from "@/lib/utils";
 
 const MIN_PASSWORD = 8;
@@ -279,14 +283,101 @@ function SetNewPassword() {
   );
 }
 
+function initials(displayName: string, email: string | null): string {
+  const source = displayName.trim() || email?.split("@")[0] || "You";
+  const parts = source.split(/\s+/).filter(Boolean);
+  const first = parts[0]?.charAt(0) ?? "Y";
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.charAt(0) ?? "") : source.charAt(1);
+  return `${first}${last}`.toUpperCase();
+}
+
+/** Display name and initials avatar (Phase 31). The row is local-first and syncs. */
+function ProfileCard({ user }: { user: AccountUser }) {
+  const [displayName, setDisplayName] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    profileRepo.get(user.id).then(
+      (p) => {
+        if (!live) return;
+        setDisplayName(p?.displayName ?? "");
+        setLoaded(true);
+      },
+      () => {
+        if (live) setLoaded(true);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [user.id]);
+
+  const save = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await profileRepo.setDisplayName(user.id, displayName);
+      void syncNow();
+      setMessage({ kind: "info", text: "Saved. Your other PCs will get it on the next sync." });
+    } catch (e) {
+      setMessage({ kind: "error", text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Profile</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <div className="flex items-center gap-3">
+          <div
+            className="grid size-12 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground"
+            aria-hidden="true"
+          >
+            {initials(displayName, user.email)}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Your initials are shown here. No photo is uploaded or stored.
+          </p>
+        </div>
+        <form
+          className="grid gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <Field
+            id="profile-display-name"
+            label="Display name"
+            type="text"
+            autoComplete="name"
+            value={displayName}
+            onChange={setDisplayName}
+          />
+          <Button type="submit" disabled={!loaded || busy}>
+            {busy ? "Saving…" : "Save name"}
+          </Button>
+        </form>
+        <Message m={message} />
+      </CardContent>
+    </Card>
+  );
+}
+
 function SignedIn({ user }: { user: AccountUser }) {
-  const { busy, message, run } = useAction();
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Signed in</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-3">
+      <CardContent>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">Email</dt>
           <dd className="font-medium">{user.email ?? "—"}</dd>
@@ -295,20 +386,207 @@ function SignedIn({ user }: { user: AccountUser }) {
           <dt className="text-muted-foreground">Member since</dt>
           <dd>{new Date(user.createdAt).toLocaleDateString([], { dateStyle: "medium" })}</dd>
         </dl>
-        <div>
-          <Button variant="outline" disabled={busy} onClick={() => void run(signOut)}>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Sign out with a choice: keep this PC's data or wipe it (Phase 31). */
+function SignOutCard() {
+  const { busy, message, run } = useAction();
+  const [choosing, setChoosing] = useState(false);
+  const [confirmWipe, setConfirmWipe] = useState(false);
+
+  const keep = () =>
+    void run(async () => {
+      await signOut();
+      return "Signed out. Your data stays on this PC.";
+    });
+  const wipe = () =>
+    void run(async () => {
+      await signOut();
+      await wipeLocalData();
+      location.reload();
+    });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Sign out</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {!choosing ? (
+          <Button variant="outline" disabled={busy} onClick={() => setChoosing(true)}>
             Sign out on this PC
           </Button>
-        </div>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Keep your history and settings here, or delete everything this PC saved for this
+              account so a different account can use it.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" disabled={busy} onClick={keep}>
+                Sign out and keep data
+              </Button>
+              {!confirmWipe ? (
+                <Button variant="destructive" disabled={busy} onClick={() => setConfirmWipe(true)}>
+                  Sign out and delete data
+                </Button>
+              ) : (
+                <>
+                  <Button variant="destructive" disabled={busy} onClick={wipe}>
+                    Yes, delete this PC's data
+                  </Button>
+                  <Button variant="ghost" disabled={busy} onClick={() => setConfirmWipe(false)}>
+                    Cancel
+                  </Button>
+                </>
+              )}
+            </div>
+            {confirmWipe && (
+              <p className="text-xs text-destructive">
+                This removes your history, calibrations and settings from this PC. It can't be
+                undone. Data already in your account stays in the cloud.
+              </p>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                setChoosing(false);
+                setConfirmWipe(false);
+              }}
+            >
+              Not now
+            </Button>
+          </>
+        )}
         <Message m={message} />
       </CardContent>
     </Card>
   );
 }
 
-/** Account (Phases 29–30). Optional: everything else works without signing in. */
+/** Type "delete" to permanently remove the account and its cloud data (Phase 31). */
+function DeleteAccountCard({ onDeleted }: { onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const { busy, message, run } = useAction();
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Delete account</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <p className="text-sm text-muted-foreground">
+          Deletes your account and every row Re:Align saved for it in the cloud. This can't be
+          undone. Data on this PC stays until you choose to delete it.
+        </p>
+        {!open ? (
+          <Button variant="destructive" disabled={busy} onClick={() => setOpen(true)}>
+            Delete my account
+          </Button>
+        ) : (
+          <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (text.trim().toLowerCase() !== "delete") return;
+              void run(async () => {
+                await deleteAccount();
+                await releaseLocalAccount();
+                onDeleted();
+              });
+            }}
+          >
+            <label className="grid gap-1.5 text-sm font-medium" htmlFor="delete-account-confirm">
+              Type <span className="font-bold">delete</span> to confirm
+              <input
+                id="delete-account-confirm"
+                className="h-9 rounded-md border bg-card px-3 text-sm font-normal"
+                value={text}
+                autoComplete="off"
+                onChange={(e) => setText(e.target.value)}
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={busy || text.trim().toLowerCase() !== "delete"}
+              >
+                {busy ? "Deleting…" : "Delete forever"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false);
+                  setText("");
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        )}
+        <Message m={message} />
+      </CardContent>
+    </Card>
+  );
+}
+
+function DeletedCard({ onKeep }: { onKeep: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Account deleted</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <p className="text-sm text-muted-foreground">
+          Your account and its cloud data are gone. This PC still has a copy of your history,
+          calibrations and settings.
+        </p>
+        {error && (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="destructive"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              setError(null);
+              wipeLocalData()
+                .then(() => location.reload())
+                .catch((e: unknown) => {
+                  setError(e instanceof Error ? e.message : String(e));
+                  setBusy(false);
+                });
+            }}
+          >
+            {busy ? "Deleting…" : "Delete data on this PC too"}
+          </Button>
+          <Button variant="outline" disabled={busy} onClick={onKeep}>
+            Keep it on this PC
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Account (Phases 29–31). Optional: everything else works without signing in. */
 export default function Account() {
   const auth = useAuth();
+  const [deleted, setDeleted] = useState(false);
   return (
     <main className="mx-auto grid max-w-md gap-4 p-6">
       <div>
@@ -333,24 +611,33 @@ export default function Account() {
         </p>
       )}
 
-      {auth.status === "unavailable" && (
-        <Card>
-          <CardContent className="text-sm text-muted-foreground">
-            Accounts aren't set up in this build. Add the Supabase project URL and anon key to
-            <code className="mx-1">apps/desktop/.env.local</code>and restart (docs/supabase.md).
-          </CardContent>
-        </Card>
-      )}
-      {auth.status === "loading" && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {auth.status === "signed-in" && auth.recovery && <SetNewPassword />}
-      {auth.status === "signed-in" && auth.user && (
+      {deleted ? (
+        <DeletedCard onKeep={() => setDeleted(false)} />
+      ) : (
         <>
-          <SignedIn user={auth.user} />
-          <SyncCard />
-          <DevicesCard />
+          {auth.status === "unavailable" && (
+            <Card>
+              <CardContent className="text-sm text-muted-foreground">
+                Accounts aren't set up in this build. Add the Supabase project URL and anon key to
+                <code className="mx-1">apps/desktop/.env.local</code>and restart (docs/supabase.md).
+              </CardContent>
+            </Card>
+          )}
+          {auth.status === "loading" && <p className="text-sm text-muted-foreground">Loading…</p>}
+          {auth.status === "signed-in" && auth.recovery && <SetNewPassword />}
+          {auth.status === "signed-in" && auth.user && (
+            <>
+              <ProfileCard user={auth.user} />
+              <SignedIn user={auth.user} />
+              <SyncCard />
+              <DevicesCard />
+              <SignOutCard />
+              <DeleteAccountCard onDeleted={() => setDeleted(true)} />
+            </>
+          )}
+          {auth.status === "signed-out" && <SignedOut />}
         </>
       )}
-      {auth.status === "signed-out" && <SignedOut />}
     </main>
   );
 }

@@ -1,6 +1,6 @@
 # Re:Align — System Documentation
 
-*State as of 2026-10-20, after Phase 30 (commit `4f9c1a5` plus this docs commit).*
+*State as of 2026-10-22, after Phase 31.*
 
 This is the technical reference for how Re:Align is built and what state each part is in. For
 using the app, see [USER-MANUAL.md](USER-MANUAL.md). For where development stopped and what to do
@@ -39,7 +39,7 @@ student venture ([ReAlign_Venture-Journey.pdf](../ReAlign_Venture-Journey.pdf)).
 | E. MVP hardening | 24–26 | ✅ Built, targets **not measured** |
 | E. Closed alpha | 27 | 🟡 In-app survey tools built; field work **skipped by decision** |
 | F. Cloud | 28–30 | ✅ Built; Supabase deployed |
-| F. Account management | 31 | ⬜ **Next** |
+| F. Account management | 31 | ✅ Built; delete-account function **not deployed** |
 | G–I | 32–41 | ⬜ Not started |
 
 **Important:** standing project rule — *no new automated tests and no hands-on/e2e checks for now*.
@@ -47,7 +47,7 @@ Each phase was verified with typecheck, ESLint, Prettier, `cargo clippy -D warni
 and builds. **Nothing has been exercised end to end in the running app since Phase 7.** Every
 phase in ROADMAP.md has a "⚠️ Status … Not verified" note listing what is untested.
 
-**Git:** `main` is ~23 commits ahead of `origin/main` (Phases 12–30 and docs). They have never run
+**Git:** `main` is ~25 commits ahead of `origin/main` (Phases 12–31 and docs). They have never run
 through CI. Nothing is tagged for release yet.
 
 ---
@@ -89,7 +89,8 @@ realign/
 │  │                           recommendations, achievements, stability (no DOM, no Tauri)
 │  ├─ shared-types/            Types shared across apps
 │  └─ ui/                      theme.css: brand tokens (Align Teal, Glow Amber, Soft Coral), font
-├─ supabase/                   config.toml + migrations/ (cloud schema)
+├─ supabase/                   config.toml, migrations/ (cloud schema),
+│                              functions/delete-account (Phase 31)
 ├─ docs/                       product, design, spikes, releasing, signing, supabase
 ├─ leftoff/                    SYSTEM.md, USER-MANUAL.md, HANDOFF.md (this snapshot)
 ├─ spikes/                     Phase 2 measurement scripts
@@ -115,6 +116,7 @@ realign/
 | `gpu.rs` | GPU preference file → `--force_low_power_gpu` decision at launch (Auto = integrated on battery) |
 | `db.rs` | Migration list; **backup of the DB before new migrations** (per app version) |
 | `diagnostics.rs` | Rotating logs (1 MB × 5), **panic hook** writing `crash-pending.json`, `recent_logs`, `save_report`, `force_panic` |
+| `export.rs` | `save_export`: writes JSON/CSV files to `Documents\Re-Align\realign-export-<stamp>` (validated names) |
 | `share.rs` | Save weekly-summary PNG to `Pictures\Re-Align` |
 | `startup.rs` | Startup timing (tray ready, UI ready) |
 | `updates.rs` | `check_update(channel)` / `install_update` against per-channel manifests |
@@ -161,8 +163,10 @@ paused, the camera is released (webcam light off where possible).
 | `alpha/` | Nudge micro-survey + end-of-alpha SUS survey |
 | `diagnostics/` | Logging bridge, scrubbing, Sentry, feedback |
 | `updates/` | Channel, checks, banner state |
-| `account/` | Supabase client (Credential Manager storage, PKCE), auth flows, deep-link callback |
+| `account/` | Supabase client (Credential Manager storage, PKCE), auth flows, deep-link callback, profile row |
 | `sync/` | Outbox push / incremental pull engine, table mapping |
+| `privacy/` | Data export (local SQLite + cloud) |
+| `settings/` | Reset to defaults; wipe this PC's data |
 | `perf/` | GPU preference UI helper |
 | `db/` | SQLite client, typed repositories, init order, legacy import |
 | `store/` | Zustand app store (theme, water, camera, privacy, onboarding…) + app controller |
@@ -176,7 +180,7 @@ paused, the camera is released (webcam light off where possible).
 4. `devicesRepo.touch(<computer name>)`, close orphaned sessions, one-time legacy import.
 5. Hydrate every store (calibrations, posture, nudges, reminders, tips, progress, surveys, app store).
 6. Render; `startAppController()` starts monitoring, tray sync, reminders, progress, crash
-   reporting, updates, auth, sync. Retention roll-up runs 30 s later.
+   reporting, updates, auth, profile, sync. Retention roll-up runs 30 s later.
 
 ---
 
@@ -192,6 +196,7 @@ Migrations in `src-tauri/migrations/`:
 | 0002 | session per-state seconds + heartbeat |
 | 0003 | survey_answers (local only) |
 | 0004 | sync_local, sync_outbox (+16 triggers), sync_local_settings |
+| 0005 | profile outbox triggers (Phase 31) |
 
 Rules: UUID v7 ids; ISO-8601 UTC timestamps (string-compared — keep the `Z` format); every synced
 row has `updated_at`, `deleted_at`, `device_id`. Minutes older than 12 months roll up into
@@ -222,6 +227,8 @@ Per-PC (never synced): `legacy_import_done`, `onboarding`, `tips_tour`, `consent
   `public`, each with `user_id` (default `auth.uid()`), `server_updated_at` (trigger), RLS
   (authenticated, own rows only; anon none), last-write-wins trigger, `(user_id,
   server_updated_at)` index. Advisors: clean.
+- `supabase/functions/delete-account`: verifies the caller's JWT and deletes the Auth user with
+  the service role; every table cascades. **Not deployed yet.**
 - Auth config (from `supabase/config.toml`): site/redirect URL `realign://auth-callback`, min
   password 8, email confirmation on. Google provider **not configured yet**. Built-in email only
   (no SMTP).
@@ -231,10 +238,11 @@ Per-PC (never synced): `legacy_import_done`, `onboarding`, `tips_tour`, `consent
 Local-first. Triggers queue changed rows (only rows stamped with this PC's device id) in
 `sync_outbox`. Every 5 min, on sign-in, on reconnect and on Quit: push (upsert, 500/batch), then
 pull per table by `server_updated_at` (10 s overlap, 1,000/page), applied only if newer.
-Synced: devices, settings (minus per-PC keys), calibrations (active flag stays per PC), sessions,
-posture_minutes, reminders_log, water_log, achievements (merged per badge code). Not synced:
-posture_days, profile, survey_answers. The first account on a PC claims its data; another account
-is held back. Backoff 30 s → 15 min. Mapping lives in `src/sync/tables.ts`.
+Synced: devices, profile (from Phase 31), settings (minus per-PC keys), calibrations (active flag
+stays per PC), sessions, posture_minutes, reminders_log, water_log, achievements (merged per badge
+code). Not synced: posture_days, survey_answers. The first account on a PC claims its data; another
+account is held back until the user chooses "sign out and delete data" (Phase 31). Backoff 30 s →
+15 min. Mapping lives in `src/sync/tables.ts`.
 
 ---
 
@@ -248,6 +256,7 @@ is held back. Backoff 30 s → 15 min. Mapping lives in `src/sync/tables.ts`.
 | Release publishing | public repo `alchemistUser/realign-releases` + secret `RELEASES_TOKEN` | ❌ not created |
 | Code signing | Azure Trusted Signing vars/secrets | ❌ not set (unsigned builds) — see [code-signing.md](../docs/code-signing.md) |
 | Google OAuth | Google Cloud client + Supabase provider | ❌ not set |
+| Delete-account function | `supabase/functions/delete-account` + service-role secret | ❌ built, **not deployed** |
 
 Templates: `apps/desktop/.env.example`. Never commit `.env.local`, keys, or
 `docs/alpha-testers.md` (all git-ignored).
@@ -282,7 +291,10 @@ to the releases repo and updates `channel-{alpha,beta,stable}/latest.json`. Full
   startup < 2 s and 24 h leak checks not run.
 - **Unsigned installer** → SmartScreen warning.
 - **Built-in Supabase email** sends only to your Supabase team's addresses, a few per hour.
-- **Different account on the same PC** blocks sync until Phase 31 adds "wipe local data".
+- **Different account on the same PC** is blocked until someone signs out with "delete data on
+  this PC" (Phase 31); the wipe itself is unverified.
+- **Account deletion and export are built but untested**; the delete-account Edge Function has
+  not been deployed or called.
 - **Node 20 is end-of-life**; upgrade to Node 22 LTS.
 - **CI hasn't run** on Phases 12–30 (not pushed).
 

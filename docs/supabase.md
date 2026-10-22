@@ -23,6 +23,8 @@ login` with the Re:Align account.
   (ROADMAP §6): devices, profile, settings, calibrations, sessions, posture_minutes,
   posture_days, reminders_log, water_log, achievements. Local-only tables (`sync_meta`,
   `entitlement`, `survey_answers`) are not in the cloud.
+- `functions/delete-account/index.ts`: deletes the signed-in user's Auth account (Phase 31); all
+  `public` rows cascade. Needs the `SUPABASE_SERVICE_ROLE_KEY` function secret.
 
 Every table has:
 
@@ -50,6 +52,9 @@ beforehand. A read-only check confirmed:
 - the migration is recorded
 
 `supabase db advisors` reported no issues.
+
+Phase 31 adds no cloud schema change. Its `delete-account` Edge Function is written but **not
+deployed yet**; see [Data rights](#data-rights-phase-31).
 
 ## Setting up a new PC
 
@@ -147,13 +152,35 @@ SMTP settings). That's fine for development. Before testers sign up, configure a
 - **Local first:** the app writes to SQLite; triggers queue each changed row in `sync_outbox`.
   Every 5 minutes (and on Quit) queued rows are upserted, then rows changed since the last pull
   (`server_updated_at`) are downloaded and applied if they're newer than the local copy.
-- **What syncs:** devices, settings (minus per-PC keys listed in `sync_local_settings`),
-  calibrations (each PC keeps its own active one), sessions, posture minutes, reminder and
-  water logs, badges. **Not synced:** `posture_days` and `profile`.
+- **What syncs:** devices, profile (display name and goals, Phase 31), settings (minus per-PC
+  keys listed in `sync_local_settings`), calibrations (each PC keeps its own active one),
+  sessions, posture minutes, reminder and water logs, badges. **Not synced:** `posture_days`.
 - **Account ownership:** the first account that signs in on a PC uploads that PC's existing data.
   Signing in with a different account afterwards pauses sync on that PC, so two people's data never
   mix.
 - Code: `apps/desktop/src/sync/` (`tables.ts` has the per-table mapping) and migration
-  `0004_sync_outbox.sql`. A new synced column needs both migrations (local and Supabase) and
-  `tables.ts`.
+  `0004_sync_outbox.sql`; `0005_profile_sync.sql` adds the profile triggers. A new synced column
+  needs both migrations (local and Supabase) and `tables.ts`.
+
+## Data rights (Phase 31)
+
+- **Profile:** one row per user (`id = auth.uid()`, enforced by `profile_is_own`) with
+  `display_name` and `goals`. The app creates it on first sign-in; the avatar is initials only.
+- **Export:** Settings › Privacy › Export my data dumps every local table to JSON, adds CSV files
+  for sessions, posture minutes, reminders and water, and (when signed in) includes every synced
+  cloud table. Files go to `Documents\Re-Align\realign-export-<stamp>\`.
+- **Delete account:** deploy the function once, from the repo root, after confirming the linked
+  project is `realign` (never itapon or schoolfix):
+
+  ```bash
+  pnpm exec supabase projects list
+  pnpm exec supabase functions deploy delete-account
+  ```
+
+  Keep `SUPABASE_SERVICE_ROLE_KEY` set as a function secret (the hosted runtime normally provides
+  it). The function accepts only the caller's own JWT and returns `{ "deleted": true }`. Deleting
+  the Auth user removes every row through `on delete cascade`; no table needs a manual sweep.
+- **Wipe this PC:** Account › Sign out › "Sign out and delete data", or the same offer after
+  deletion, clears the synced tables, local-only tables, outbox and `sync_local` cursors. The next
+  launch recreates the device row, and a new account can claim the PC.
 
