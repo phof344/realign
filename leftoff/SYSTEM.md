@@ -163,7 +163,7 @@ paused, the camera is released (webcam light off where possible).
 | `alpha/` | Nudge micro-survey + end-of-alpha SUS survey |
 | `diagnostics/` | Logging bridge, scrubbing, Sentry, feedback |
 | `updates/` | Channel, checks, banner state |
-| `account/` | Supabase client (Credential Manager storage, PKCE), auth flows, deep-link callback, profile row |
+| `account/` | Supabase client (Credential Manager storage, PKCE), auth flows, deep-link callback |
 | `sync/` | Outbox push / incremental pull engine, table mapping |
 | `privacy/` | Data export (local SQLite + cloud) |
 | `settings/` | Reset to defaults; wipe this PC's data |
@@ -180,7 +180,7 @@ paused, the camera is released (webcam light off where possible).
 4. `devicesRepo.touch(<computer name>)`, close orphaned sessions, one-time legacy import.
 5. Hydrate every store (calibrations, posture, nudges, reminders, tips, progress, surveys, app store).
 6. Render; `startAppController()` starts monitoring, tray sync, reminders, progress, crash
-   reporting, updates, auth, profile, sync. Retention roll-up runs 30 s later.
+   reporting, updates, auth, sync. Retention roll-up runs 30 s later.
 
 ---
 

@@ -60,16 +60,9 @@ export const profileRepo = {
     };
   },
 
-  /** Create the row the first time this account is seen on this PC; harmless afterwards. */
-  async ensure(userId: string): Promise<void> {
-    const now = nowIso();
-    await db().execute(
-      `INSERT OR IGNORE INTO profile (id, display_name, goals, created_at, updated_at, device_id)
-       VALUES ($1, NULL, '{}', $2, $2, $3)`,
-      [userId, now, deviceId()],
-    );
-  },
-
+  // No row is created on sign-in: an empty local row would be newer than an existing cloud
+  // profile and could overwrite its display name. The row appears on the first save, or when
+  // another PC's profile is pulled.
   async setDisplayName(userId: string, displayName: string): Promise<void> {
     const now = nowIso();
     await db().execute(
