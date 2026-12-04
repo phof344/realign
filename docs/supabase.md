@@ -19,8 +19,8 @@ login` with the Re:Align account.
 ## What's in `supabase/`
 
 - `config.toml`: CLI settings (project id `realign`).
-- `migrations/20261019120000_initial_schema.sql`: the cloud copy of the desktop's synced tables
-  (ROADMAP §6): devices, profile, settings, calibrations, sessions, posture_minutes,
+- `migrations/20261019120000_initial_schema.sql`: the cloud copy of the desktop's synced tables:
+  devices, profile, settings, calibrations, sessions, posture_minutes,
   posture_days, reminders_log, water_log, achievements. Local-only tables (`sync_meta`,
   `entitlement`, `survey_answers`) are not in the cloud.
 - `functions/delete-account/index.ts`: deletes the signed-in user's Auth account (Phase 31); all
